@@ -46,7 +46,9 @@ import event from 'src/utils/mitt'
     BreadcrumbComponent,
   ],
   selector: 'app-card',
-  host: { '[class.with-quick-edit]': 'showEdit && (isLogin || permissions.edit)' },
+  host: {
+    '[class.with-quick-edit]': 'showEdit && (isLogin || permissions.edit)',
+  },
   templateUrl: './index.component.html',
   styleUrls: ['./index.component.scss'],
 })
@@ -134,6 +136,18 @@ export class CardComponent {
     event.preventDefault()
     event.stopPropagation()
     this.openEditWebMoal()
+  }
+
+  moveFromCard(event: Event): void {
+    event.preventDefault()
+    event.stopPropagation()
+    this.openMoveWebModal()
+  }
+
+  deleteFromCard(event: Event): void {
+    event.preventDefault()
+    event.stopPropagation()
+    void this.confirmDel()
   }
 
   async confirmDel(): Promise<void> {
