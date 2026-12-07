@@ -1,5 +1,9 @@
 <button
-  *ngIf="showEdit && (isLogin || permissions.edit)"
+  *ngIf="
+    (cardStyle !== 'side' || isCode) &&
+    showEdit &&
+    (isLogin || permissions.edit)
+  "
   type="button"
   class="quick-edit dark-bg-gary dark-white dark-border-color"
   [attr.aria-label]="$t('_edit') + ': ' + dataSource.name"
@@ -26,8 +30,45 @@
       <div
         class="side-card"
         *ngSwitchCase="'side'"
-        [class.has-edit]="showEdit && (isLogin || permissions.edit)"
+        [class.has-actions]="
+          showEdit && (isLogin || permissions.edit || permissions.del)
+        "
       >
+        <div
+          class="side-actions"
+          *ngIf="showEdit && (isLogin || permissions.edit || permissions.del)"
+        >
+          <button
+            *ngIf="isLogin || permissions.edit"
+            type="button"
+            class="quick-edit side-action"
+            [attr.aria-label]="$t('_edit') + ': ' + dataSource.name"
+            (click)="editFromCard($event)"
+          >
+            <nz-icon nzType="edit" aria-hidden="true" />
+            <span>{{ $t('_edit') }}</span>
+          </button>
+          <button
+            *ngIf="isLogin"
+            type="button"
+            class="side-action"
+            [attr.aria-label]="$t('_move') + ': ' + dataSource.name"
+            [title]="$t('_move')"
+            (click)="moveFromCard($event)"
+          >
+            <nz-icon nzType="swap" aria-hidden="true" />
+          </button>
+          <button
+            *ngIf="isLogin || permissions.del"
+            type="button"
+            class="side-action"
+            [attr.aria-label]="$t('_del') + ': ' + dataSource.name"
+            [title]="$t('_del')"
+            (click)="deleteFromCard($event)"
+          >
+            <nz-icon nzType="delete" aria-hidden="true" />
+          </button>
+        </div>
         <a
           class="side-link"
           [href]="dataSource.url"
