@@ -23,7 +23,10 @@ export async function getNavs() {
     event.emit('WEB_FINISH')
     window.__FINISHED__ = true
   }
-  const data = filterLoginData(navs(), isLogin)
+  const source = isLogin
+    ? await import('../generated/data/db.json')
+    : await import('../generated/data/catalog.json')
+  const data = filterLoginData(source.default, isLogin)
   if (!isLogin) {
     return finish(data)
   }
@@ -88,7 +91,7 @@ export function toggleCollapseAll(navs: INavProps[]): boolean {
     item.collapsed = collapsed
     return item
   })
-  if (!isSelfDevelop) {
+  if (isLogin && !isSelfDevelop) {
     setNavs(navs)
   }
   return collapsed
@@ -119,7 +122,7 @@ export async function deleteByIds(
   return hasDelete
 }
 
-export function updateByWeb(oldId: number, newData: IWebProps) {
+export function updateByWeb(oldId: number, newData: Partial<IWebProps>) {
   const keys = Object.keys(newData)
   let ok = false
 

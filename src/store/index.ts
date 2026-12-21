@@ -2,12 +2,11 @@
 // Copyright @ 2018-present xiejiahe. All rights reserved.
 // See https://github.com/xjh22222228/nav
 import { signal, computed } from '@angular/core'
-import dbJson from '../../data/db.json'
-import searchJson from '../../data/search.json'
-import settingsJson from '../../data/settings.json'
-import tagJson from '../../data/tag.json'
-import internalJson from '../../data/internal.json'
-import componentJson from '../../data/component.json'
+import searchJson from '../generated/data/search.json'
+import settingsJson from '../generated/data/settings.json'
+import tagJson from '../generated/data/tag.json'
+import internalJson from '../generated/data/internal.json'
+import componentJson from '../generated/data/component.json'
 import type {
   ISettings,
   ISearchProps,
@@ -43,9 +42,7 @@ export const tagMap = computed<ITagProp>(() => {
 
 export const internal = signal<InternalProps>(internalJson)
 
-export const navs = signal<INavProps[]>(
-  isSelfDevelop ? [] : (dbJson as INavProps[]),
-)
+export const navs = signal<INavProps[]>([])
 
 export const component = signal<IComponentProps>(
   isSelfDevelop ? { zoom: 1, components: [] } : componentJson,

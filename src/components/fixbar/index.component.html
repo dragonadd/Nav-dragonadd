@@ -1,13 +1,19 @@
-<div class="fixbar" [class.openFixbar]="open">
-  <div
+<div class="fixbar" [class.openFixbar]="open && !inline" [class.inline-tools]="inline">
+  <button type="button" [attr.aria-label]="$t('_sideTheme')" [title]="$t('_sideTheme')"
     class="common-show wrapper dark-bg dark-border-color dark-action-hover"
     nz-dropdown
+    [nzTrigger]="inline ? 'click' : 'hover'"
     [nzDropdownMenu]="menu"
     nzPlacement="topLeft"
     *ngIf="settings.showThemeToggle"
   >
-    <img src="assets/img/theme.svg" />
-  </div>
+    @if (inline) {
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.5-3.4 2 2 0 0 1 1.5-3.4h2.2A3 3 0 0 0 21 11.1C20.5 6.7 16.7 3 12 3Z"/>
+        <circle cx="7" cy="12" r=".8"/><circle cx="10" cy="8" r=".8"/><circle cx="15" cy="8" r=".8"/>
+      </svg>
+    } @else { <img src="assets/img/theme.svg" alt="" /> }
+  </button>
   <nz-dropdown-menu #menu="nzDropdownMenu">
     <ul nz-menu nzSelectable>
       <li
@@ -20,33 +26,33 @@
     </ul>
   </nz-dropdown-menu>
 
-  <div
+  <button type="button" [attr.aria-label]="$t('_syncDataOut')" [title]="$t('_syncDataOut')"
     class="common-show wrapper dark-bg dark-border-color dark-action-hover"
     (click)="handleSync()"
     *ngIf="isLogin && !isSelfDevelop"
   >
     <img class="iconfont" src="assets/img/sync.svg" />
-  </div>
+  </button>
 
-  <div
+  <button type="button" [attr.aria-label]="$t('_sideUpdate')" [title]="$t('_sideUpdate')"
     class="common-show wrapper dark-bg dark-border-color dark-action-hover"
     [class.rotate]="checking"
     (click)="unregisterServiceWorkers()"
     *ngIf="isPwaMode"
   >
     <i class="iconfont iconwinfo-icon-tongbu font-bold !text-red-400"></i>
-  </div>
+  </button>
 
-  <div
+  <button type="button" [attr.aria-label]="$t('_sideAdmin')" [title]="$t('_sideAdmin')"
     *ngIf="isLogin || isPwaMode"
     class="common-show wrapper dark-bg dark-border-color dark-action-hover"
     [class.rotate]="entering"
     (click)="goSystemPage()"
   >
     <i class="iconfont iconchuangjian"></i>
-  </div>
+  </button>
 
-  <div
+  <button type="button" [attr.aria-label]="collapsed ? $t('_collapse') : $t('_put')"
     class="common-show wrapper dark-bg dark-border-color dark-action-hover"
     (click)="collapse()"
     *ngIf="showCollapse"
@@ -57,9 +63,9 @@
       class="iconfont iconweibiaoti25 collapse-icon"
       [class.active]="collapsed"
     ></i>
-  </div>
+  </button>
 
-  <div
+  <button type="button" [attr.aria-label]="isDark ? $t('_closeDark') : $t('_openDark')"
     nz-tooltip
     [nzTooltipTitle]="isDark ? $t('_closeDark') : $t('_openDark')"
     class="common-show wrapper dark-bg dark-border-color dark-action-hover"
@@ -73,9 +79,9 @@
     <ng-template #dark>
       <i class="iconfont icondark dark" *ngIf="!isDark"></i>
     </ng-template>
-  </div>
+  </button>
 
-  <div
+  <button type="button" [attr.aria-label]="$t('_sideLanguage')" [title]="$t('_sideLanguage')"
     *ngIf="settings.showLanguage"
     class="common-show wrapper dark-bg dark-border-color dark-action-hover"
     (click)="toggleLocale()"
@@ -88,26 +94,26 @@
     <ng-template #en>
       <img class="iconfont" src="assets/img/ua.svg" />
     </ng-template>
-  </div>
+  </button>
 
-  <div
+  <button type="button" [attr.aria-label]="$t('_sideBackToTop')" [title]="$t('_sideBackToTop')"
     class="wrapper scrolltop dark-bg dark-border-color dark-action-hover"
     (click)="goTop()"
-    [class.showTop]="isShowTop || open"
-    *ngIf="showTop"
+    [class.showTop]="isShowTop || (open && !inline)"
+    *ngIf="showTop && (!inline || isShowTop)"
   >
-    <i class="iconfont iconjiantouarrow483 arrow !text-green-600"></i>
-  </div>
+    <i class="iconfont iconjiantouarrow483 arrow" [ngClass]="inline ? '' : '!text-green-600'"></i>
+  </button>
 
-  <div
+  <button type="button" [attr.aria-label]="$t('_toolbar')" [attr.aria-expanded]="open"
     class="wrapper dark-bg dark-border-color dark-action-hover"
     (click)="handleOpen()"
-    *ngIf="isShowFace"
+    *ngIf="isShowFace && !inline"
   >
     <i
       class="iconfont font-bold !text-orange-400 text-xs"
       [class.iconxiaolian]="open"
       [class.iconxiaolian-02]="!open"
     ></i>
-  </div>
+  </button>
 </div>

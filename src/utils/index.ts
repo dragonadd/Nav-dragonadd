@@ -3,17 +3,11 @@
 // See https://github.com/xjh22222228/nav
 
 import qs from 'qs'
-import {
-  IWebProps,
-  INavThreeProp,
-  INavProps,
-  ISearchItemProps,
-  IWebTag,
-} from '../types'
+import { INavThreeProp, INavProps, ISearchItemProps } from '../types'
 import { STORAGE_KEY_MAP } from 'src/constants'
-import { CODE_SYMBOL } from 'src/constants/symbol'
+import { searchCatalog, searchType } from './search'
+import initials from '../generated/data/initials.json'
 import { isLogin } from './user'
-import { SearchType } from 'src/components/search/types'
 import { navs, search, settings, tagMap } from 'src/store'
 import { $t } from 'src/locale'
 import event from 'src/utils/mitt'
@@ -25,201 +19,16 @@ export function randomInt(max: number) {
 export function fuzzySearch(
   navList: INavProps[],
   keyword: string,
+  type = searchType(queryString().type),
 ): INavThreeProp[] {
-  if (!keyword.trim()) {
-    return []
-  }
-  keyword = keyword.toLowerCase()
-
-  const { type, id } = queryString()
-  const { oneIndex, twoIndex } = getClassById(id)
-  const sType = Number(type) || SearchType.All
-  const navData: IWebProps[] = []
-  let resultList: INavThreeProp[] = [
-    { nav: navData, id: -1, title: $t('_searchRes'), icon: '' },
-  ]
-  const urlRecordMap = new Map<number, boolean>()
-
-  if (sType === SearchType.Class) {
-    resultList = []
-  }
-
-  function f(arr?: any[]) {
-    arr = arr || navList
-
-    outerLoop: for (let i = 0; i < arr.length; i++) {
-      const item = arr[i]
-
-      if (sType === SearchType.Class) {
-        if (item.title) {
-          if (
-            (item.title.toLowerCase().includes(keyword) ||
-              item.id == keyword) &&
-            item.nav?.[0]?.name
-          ) {
-            resultList.push(item)
-          }
-        }
-
-        if (Array.isArray(item.nav)) {
-          f(item.nav)
-        }
-        continue
-      }
-
-      if (Array.isArray(item.nav)) {
-        f(item.nav)
-      }
-
-      if (item.name) {
-        item.name = getTextContent(item.name)
-        item.desc = getTextContent(item.desc)
-        const name = item.name.toLowerCase()
-        const desc = item.desc.toLowerCase()
-        const url = item.url.toLowerCase()
-        const isCode = desc[0] === CODE_SYMBOL
-        if (isCode) {
-          continue
-        }
-
-        const searchTitle = (): boolean => {
-          if (name.includes(keyword)) {
-            let result = item
-            const regex = new RegExp(`(${keyword})`, 'i')
-            result.__name__ = result.name
-            result.name = result.name.replace(regex, '<b>$1</b>')
-
-            if (!urlRecordMap.has(result.id)) {
-              urlRecordMap.set(result.id, true)
-              navData.push(result)
-              return true
-            }
-          }
-          return false
-        }
-
-        const searchUrl = (): any => {
-          if (url.includes(keyword)) {
-            if (!urlRecordMap.has(item.id)) {
-              urlRecordMap.set(item.id, true)
-              navData.push(item)
-              return true
-            }
-          }
-
-          const find = item.tags.some((item: IWebTag) =>
-            item.url?.includes(keyword),
-          )
-          if (find) {
-            if (!urlRecordMap.has(item.id)) {
-              urlRecordMap.set(item.id, true)
-              navData.push(item)
-              return true
-            }
-          }
-        }
-
-        const searchDesc = (): boolean => {
-          if (desc.includes(keyword)) {
-            let result = item
-            const regex = new RegExp(`(${keyword})`, 'i')
-            result.__desc__ = result.desc
-            result.desc = result.desc.replace(regex, '<b>$1</b>')
-
-            if (!urlRecordMap.has(result.id)) {
-              urlRecordMap.set(result.id, true)
-              navData.push(result)
-              return true
-            }
-          }
-          return false
-        }
-
-        const searchQuick = (): boolean => {
-          if (item.top && name.includes(keyword)) {
-            let result = item
-            const regex = new RegExp(`(${keyword})`, 'i')
-            result.__name__ = result.name
-            result.name = result.name.replace(regex, '<b>$1</b>')
-
-            if (!urlRecordMap.has(result.id)) {
-              urlRecordMap.set(result.id, true)
-              navData.push(result)
-              return true
-            }
-          }
-          return false
-        }
-
-        const searchTags = () => {
-          return item.tags.forEach((tag: IWebTag) => {
-            if (tagMap()[tag.id]?.name?.toLowerCase() === keyword) {
-              if (!urlRecordMap.has(item.id)) {
-                urlRecordMap.set(item.id, true)
-                navData.push(item)
-              }
-            }
-          })
-        }
-
-        const searchId = (): boolean => {
-          if (item.id == keyword) {
-            navData.push(item)
-            return true
-          }
-          return false
-        }
-
-        try {
-          switch (sType) {
-            case SearchType.Url:
-              searchUrl()
-              break
-
-            case SearchType.Title:
-              searchTitle()
-              break
-
-            case SearchType.Desc:
-              searchDesc()
-              break
-
-            case SearchType.Quick:
-              searchQuick()
-              break
-
-            case SearchType.Tag:
-              searchTags()
-              break
-
-            case SearchType.Id:
-              if (searchId()) {
-                break outerLoop
-              }
-              break
-
-            default:
-              searchTitle()
-              searchDesc()
-              searchUrl()
-          }
-        } catch (error) {
-          console.error(error)
-        }
-      }
-    }
-  }
-
-  if (sType === SearchType.Current) {
-    f(navList[oneIndex].nav[twoIndex].nav)
-  } else {
-    f()
-  }
-
-  if (sType !== SearchType.Class && navData.length <= 0) {
-    return []
-  }
-  return resultList
+  const { oneIndex, twoIndex } = getClassById(queryString().id)
+  return searchCatalog(navList, keyword, {
+    type,
+    currentId: navList[oneIndex]?.nav[twoIndex]?.id,
+    title: $t('_searchRes'),
+    tags: tagMap(),
+    initials,
+  })
 }
 
 export function randomColor(): string {
@@ -275,9 +84,10 @@ export function removeBgImg(): void {
 }
 
 export function queryString(cached: boolean = true) {
-  const { href } = location
-  const search = href.split('?')[1] || ''
-  const parseQs = qs.parse(search)
+  const { hash, search } = location
+  const route = hash.startsWith('#/') ? hash.slice(1).split('#', 1)[0] : search
+  const queryStart = route.indexOf('?')
+  const parseQs = qs.parse(queryStart < 0 ? '' : route.slice(queryStart + 1))
   let id = parseQs['id']
 
   if (cached && parseQs['id'] == null) {
@@ -293,7 +103,7 @@ export function queryString(cached: boolean = true) {
   return {
     ...parseQs,
     type: parseQs['type'],
-    q: (parseQs['q'] || '') as string,
+    q: typeof parseQs['q'] === 'string' ? parseQs['q'].trim() : '',
     id,
   } as const
 }
@@ -310,12 +120,13 @@ export function setLocation() {
 }
 
 export function getDefaultSearchEngine(): ISearchItemProps {
-  let DEFAULT = (search().list[0] || {}) as ISearchItemProps
+  const enabled = search().list.filter((item) => !item.blocked)
+  let DEFAULT = enabled[0]
   try {
     const engine = window.localStorage.getItem(STORAGE_KEY_MAP.SEARCH_ENGINE)
     if (engine) {
       const local = JSON.parse(engine)
-      const findItem = search().list.find((item) => item.name === local.name)
+      const findItem = enabled.find((item) => item.name === local.name)
       if (findItem) {
         DEFAULT = findItem
       }

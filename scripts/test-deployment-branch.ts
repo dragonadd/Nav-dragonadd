@@ -151,7 +151,33 @@ try {
     'component',
   ])
     fs.writeFileSync(`data/${name}.json`, name === 'tag' ? '[]' : '{}')
-  fs.writeFileSync('data/db.json', '[]')
+  const originalData = JSON.stringify([
+    {
+      id: 1,
+      title: '工具',
+      nav: [
+        {
+          id: 2,
+          title: '资料',
+          nav: [
+            {
+              id: 3,
+              title: '搜索',
+              nav: [
+                {
+                  id: 4,
+                  name: '软件管家',
+                  url: 'https://example.com/',
+                  icon: '',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ])
+  fs.writeFileSync('data/db.json', originalData)
   fs.writeFileSync(
     'data/component.json',
     JSON.stringify({ zoom: 1, components: [] }),
@@ -188,6 +214,16 @@ try {
     )
   }
   assert.equal(fs.readFileSync('nav.config.yaml', 'utf8'), source)
+  assert.equal(fs.readFileSync('data/db.json', 'utf8'), originalData)
+  assert.equal(fs.readFileSync('data/settings.json', 'utf8'), '{}')
+  assert.equal(fs.readFileSync('data/search.json', 'utf8'), '{}')
+  const generatedJson = (name: string) =>
+    JSON.parse(fs.readFileSync('src/generated/data/' + name + '.json', 'utf8'))
+  assert.equal(generatedJson('initials')['软件管家'], 'rjgj')
+  assert.equal(
+    generatedJson('catalog')[0].nav[0].nav[0].nav[0].url,
+    'https://example.com',
+  )
 } finally {
   process.chdir(previousDirectory)
   for (const key of keys) {

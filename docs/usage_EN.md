@@ -25,9 +25,15 @@ The homepage redirects to the default theme's address, such as `/side`, while pr
 
 Login-only visibility is a display setting; published static data may still be read directly.
 
+## Search and navigation
+
+Press / or Ctrl + K to focus search. Select a suggestion with the arrow keys and press Enter to open it. Without a selection, Enter runs the search. Escape dismisses suggestions. Search prioritizes names and supports pinyin initials for Chinese names indexed at build time. Current limits the search to the current category and keeps it in shared URLs. Category matches all category levels.
+
+The tab retains up to five submitted internal search terms. Click the empty search box to view or clear them. Opening a website does not add a search term. In Side, switch between grid and list beside the group title. Theme and dark mode controls are at the bottom of the sidebar or in the mobile menu.
+
 ## Automatic website information
 
-When adding a website, entering a valid URL and leaving the input requests its name, icon URL and description. Only empty fields are filled. Enable or disable this under **System settings → Display and interaction → Enter link to allow searching**; the same switch also controls homepage search.
+When adding a website, entering a valid URL and leaving the input requests its name, icon URL and description. Only empty fields are filled. Enable or disable this under **System settings → Display and interaction → Auto-fill website details from a URL**. Use **Show homepage search** independently for all themes.
 
 Configure the endpoint, GET / POST method and field paths under **System settings → Display and interaction → Automatic website information**. Enter a test website URL, use **Test current configuration**, then save.
 
@@ -128,22 +134,28 @@ Bookmark import accepts browser bookmark HTML files. Discarding local edits rest
 
 Use [nav.config.yaml](../nav.config.yaml).
 
-| Field          | Purpose                                                                       |
-| -------------- | ----------------------------------------------------------------------------- |
-| `gitRepoUrl`   | Navigation source and data repository                                         |
-| `branch`       | `auto` follows the deployment branch; an explicit name pins the commit target |
-| `imageRepoUrl` | Image repository; the `branch` query parameter selects its branch             |
-| `hashMode`     | Enables Hash routing                                                          |
-| `address`      | API server URL; leave empty for static hosting                                |
-| `email`        | Submission notification email, requiring the corresponding service            |
+| Field          | Purpose                                                                  |
+| -------------- | ------------------------------------------------------------------------ |
+| `gitRepoUrl`   | `auto` detects the source repository. A full URL sets a fixed target.    |
+| `branch`       | `auto` follows the deployment branch. A branch name sets a fixed target. |
+| `imageRepoUrl` | `auto` uses the `images` branch in the same repository.                  |
+| `hashMode`     | Enables Hash routing                                                     |
+| `address`      | API server URL; leave empty for static hosting                           |
+| `email`        | Submission notification email, requiring the corresponding service       |
 
-GitLab needs a project ID, for example `https://gitlab.com/USER/REPO?projectId=123`. An image repository may also specify a branch: `https://gitlab.com/USER/IMAGES?projectId=456&branch=images`.
+**Automatic detection** runs at build time. GitHub Actions uses the repository running the workflow. Other builds can use repository metadata from the host or the Git `origin` at the project root. Build from your own fork and check the repository and branch under **Web info** in the admin interface. After a rename, make sure the local `origin` points to the new URL.
 
-Create the image repository and branch beforehand and grant write access. Images on the same Git platform use the main Token; another platform needs a separate Token.
+**Manual configuration** accepts a full `gitRepoUrl` such as `https://github.com/USER/REPO` or `https://gitee.com/USER/REPO`. GitLab needs a project ID, for example `https://gitlab.com/USER/REPO?projectId=123`. With `gitRepoUrl: auto`, the build variable `NAV_REPO_URL` takes precedence over detection. If the repository or branch is unknown, the build stops and tells you which setting to supply.
+
+**Image uploads** use the existing `images` branch by default. If your fork lacks that branch, create it before uploading. For separate storage, set `imageRepoUrl` to a URL such as `https://github.com/USER/IMAGES?branch=main` or `https://gitlab.com/USER/IMAGES?projectId=456&branch=images`. Grant the main token write access on the same platform. Another platform requires its own token.
+
+Password sign-in is tied to the repository, branch and image settings. After changing any of these, sign in with a valid token and set the password again.
 
 API server mode requires a compatible server supplied separately. Configure its `password`, `port`, `mailConfig` and related fields for that service. Manage static login passwords in the admin; do not place Tokens or passwords in ordinary settings or YAML.
 
 ## Verification and upgrades
+
+Initialization reads `data/` and writes the build copy, pinyin index and icon thumbnails to `src/generated/data/`. Set `NAV_SKIP_SPIDER=1` to skip batch fetching during local previews. Normal builds follow the configured rules.
 
 `pnpm test` covers daily text, icons, settings migration, deployment branches and admin credentials. After a production build, run `pnpm run test:auth-ui`, `pnpm run test:themes` and `pnpm run test:auth-bundle` to check published credential assets.
 

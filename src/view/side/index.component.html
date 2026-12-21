@@ -1,8 +1,23 @@
-<div class="side-shell">
+<ng-template #brand>
+  <a routerLink="/side" class="brand" (click)="closeMenu()">
+    <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+      <rect width="36" height="36" rx="11" fill="#31669f" />
+      <circle cx="24" cy="11" r="4" fill="#ffcd92" />
+      <path d="m4 24 10-14 6 9 4-5 8 10H4Z" fill="#a5d3ed" />
+      <path
+        d="M4 24 14 10l-1 8 5-2 5 7 3-2 6 3c-14 0-17 6-28 0Z"
+        fill="white"
+      />
+    </svg>
+    <span>{{ commonService.title() }}</span>
+  </a>
+</ng-template>
+<div class="side-shell" [class.list-view]="listView">
   <header class="mobile-header">
-    <a routerLink="/side" class="brand"
-      ><nz-icon nzType="appstore" />{{ commonService.title() }}</a
-    >
+    <ng-container *ngTemplateOutlet="brand" />
+    <span class="mobile-category">{{
+      commonService.searchKeyword ? $t('_searchRes') : currentCategory?.title
+    }}</span>
     <button
       type="button"
       class="menu-toggle"
@@ -29,9 +44,7 @@
     [class.is-open]="menuOpen"
     [attr.inert]="mobile && !menuOpen ? '' : null"
   >
-    <a routerLink="/side" class="brand"
-      ><nz-icon nzType="appstore" />{{ commonService.title() }}</a
-    >
+    <ng-container *ngTemplateOutlet="brand" />
     <nav [attr.aria-label]="$t('_sideNavigation')" class="category-nav">
       <div
         *ngFor="
@@ -74,15 +87,26 @@
         </button>
       </div>
     </nav>
+    <app-fixbar
+      [inline]="true"
+      [showCollapse]="false"
+      (returnedTop)="closeMenu()"
+    />
   </aside>
 
-  <main class="side-main" [attr.aria-label]="commonService.settings().title">
+  <main
+    class="side-main"
+    [attr.inert]="mobile && menuOpen ? '' : null"
+    [attr.aria-label]="commonService.settings().title"
+  >
     <section class="side-hero" [style.background-image]="bannerImage">
-      <app-search
-        *ngIf="commonService.settings().openSearch"
-        [showLogo]="false"
-        [siteSearchFallback]="true"
-      />
+      @if (commonService.settings().openSearch) {
+        <div class="search-slot" #searchSlot>
+          <div class="search-strip" [class.pinned]="pinned">
+            <app-search [showLogo]="false" />
+          </div>
+        </div>
+      }
       <app-daily-text class="on-image" />
     </section>
 
@@ -93,13 +117,50 @@
           class="nav-wrapper"
           *ngFor="
             let section of commonService.currentList;
+            let first = first;
             trackBy: commonService.trackByItem
           "
         >
-          <app-toolbar-title
-            [dataSource]="section"
-            (onCollapse)="commonService.onCollapse(section)"
-          />
+          <div class="section-tools">
+            <app-toolbar-title
+              [dataSource]="section"
+              [showSize]="false"
+              (onCollapse)="commonService.onCollapse(section)"
+            />
+            @if (first) {
+              <div class="view-switch">
+                <button
+                  type="button"
+                  [attr.aria-label]="$t('_sideGrid')"
+                  [title]="$t('_sideGrid')"
+                  [attr.aria-pressed]="!listView"
+                  (click)="setView(false)"
+                >
+                  <nz-icon nzType="appstore" />
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="$t('_sideList')"
+                  [title]="$t('_sideList')"
+                  [attr.aria-pressed]="listView"
+                  (click)="setView(true)"
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    fill="none"
+                    viewBox="0 0 20 20"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 4h1m4 0h11M2 10h1m4 0h11M2 16h1m4 0h11" />
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
           <p
             *ngIf="!section.nav.length && !section.collapsed"
             class="empty-section"
@@ -119,9 +180,13 @@
           </div>
         </section>
       </div>
-      <ng-template #noData><app-no-data /></ng-template>
+      <ng-template #noData>
+        <app-no-data
+          [searching]="!!commonService.searchKeyword"
+          (clearSearch)="selectCategory(currentCategory?.id ?? -1)"
+        />
+      </ng-template>
       <app-footer [content]="commonService.settings().sideFooterHTML" />
     </div>
   </main>
-  <app-fixbar [showCollapse]="false" />
 </div>

@@ -2,7 +2,7 @@
 // Copyright @ 2018-present xiejiahe. All rights reserved.
 // See https://github.com/xjh22222228/nav
 
-import { Component, Input } from '@angular/core'
+import { Component, Input, HostListener } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { JumpService } from 'src/services/jump'
 import { NzCarouselModule } from 'ng-zorro-antd/carousel'
@@ -26,30 +26,12 @@ export class SwiperComponent {
 
   constructor(public jumpService: JumpService) {}
 
-  ngAfterViewInit(): void {
-    setTimeout(() => {
-      if (this.autoplay) {
-        this.autoPlay = true
-        document.addEventListener(
-          'visibilitychange',
-          this.handleVisibilityChange.bind(this),
-        )
-      }
-    }, 0)
+  ngOnInit() {
+    this.handleVisibilityChange()
   }
 
-  ngOnDestroy(): void {
-    document.removeEventListener(
-      'visibilitychange',
-      this.handleVisibilityChange,
-    )
-  }
-
-  handleVisibilityChange(): void {
-    if (document.visibilityState === 'hidden') {
-      this.autoPlay = false
-    } else {
-      this.autoPlay = true
-    }
+  @HostListener('document:visibilitychange')
+  handleVisibilityChange() {
+    this.autoPlay = this.autoplay && !document.hidden
   }
 }

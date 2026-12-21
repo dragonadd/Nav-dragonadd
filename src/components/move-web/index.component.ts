@@ -128,7 +128,7 @@ export class MoveWebComponent {
           }
           this.navs.update((prev) => {
             prev[oneIndex].nav.unshift(item)
-            return prev
+            return [...prev]
           })
           this.message.success(`"${item.title}" ${$t('_moveSuccess')}`)
         }
@@ -159,7 +159,7 @@ export class MoveWebComponent {
           }
           this.navs.update((prev) => {
             prev[oneIndex].nav[twoIndex].nav.unshift(item)
-            return prev
+            return [...prev]
           })
           this.message.success(`"${item.title}" ${$t('_moveSuccess')}`)
         }
@@ -167,7 +167,7 @@ export class MoveWebComponent {
         if (this.threeSelect == -1) {
           return this.message.error($t('_sel3'))
         }
-        const { oneIndex, twoIndex, threeIndex } = getClassById(
+        const { oneIndex, twoIndex, threeIndex, breadcrumb } = getClassById(
           this.threeSelect,
         )
         for (const item of moveItems) {
@@ -192,8 +192,9 @@ export class MoveWebComponent {
             await deleteByIds([item.rId || id], !!item.rId)
           }
           this.navs.update((prev) => {
+            item.breadcrumb = breadcrumb
             prev[oneIndex].nav[twoIndex].nav[threeIndex].nav.unshift(item)
-            return prev
+            return [...prev]
           })
           this.message.success(`"${item.name}" ${$t('_moveSuccess')}`)
         }

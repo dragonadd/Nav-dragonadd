@@ -19,7 +19,7 @@ import { CarouselComponent } from 'src/components/carousel/index.component'
 import { fromEvent, Subscription } from 'rxjs'
 import { debounceTime } from 'rxjs/operators'
 import { NzIconModule } from 'ng-zorro-antd/icon'
-import event from 'src/utils/mitt'
+import { listen } from 'src/utils/mitt'
 import { isMobile } from 'src/utils'
 import { STORAGE_KEY_MAP } from 'src/constants'
 
@@ -76,7 +76,7 @@ export class ComponentGroupComponent {
     })
     this.components = c
 
-    event.on('COMPONENT_CHECK_OVER', () => {
+    listen('COMPONENT_CHECK_OVER', () => {
       this.checkOver()
     })
   }
@@ -119,7 +119,6 @@ export class ComponentGroupComponent {
     if (this.scrollSubscription) {
       this.scrollSubscription.unsubscribe()
     }
-    event.off('COMPONENT_CHECK_OVER')
   }
 
   handleExpand() {

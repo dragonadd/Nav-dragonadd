@@ -66,9 +66,11 @@ export class CommonService {
     if (window.__FINISHED__) {
       init()
     } else {
-      event.on('WEB_FINISH', () => {
+      const ready = () => {
+        event.off('WEB_FINISH', ready)
         init()
-      })
+      }
+      event.on('WEB_FINISH', ready)
     }
     event.on('WEB_REFRESH', () => {
       getData()
@@ -82,7 +84,6 @@ export class CommonService {
         id,
       },
     })
-    event.emit('SEARCH_FOCUS')
   }
 
   onCollapseAll = (e?: Event) => {
@@ -91,11 +92,11 @@ export class CommonService {
   }
 
   trackByItem(a: any, item: any) {
-    return item.title
+    return item.rId || item.id
   }
 
   trackByItemWeb(a: any, item: any) {
-    return item.id
+    return item.rId || item.id
   }
 
   get collapsed() {
@@ -108,7 +109,7 @@ export class CommonService {
 
   onCollapse = (item: INavThreeProp) => {
     item.collapsed = !item.collapsed
-    if (!isSelfDevelop) {
+    if (this.isLogin && !isSelfDevelop && !this.searchKeyword) {
       setNavs(this.navs())
     }
   }

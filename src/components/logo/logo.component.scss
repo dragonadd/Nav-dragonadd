@@ -1,45 +1,34 @@
-.icon {
-  position: relative;
-  display: inline-block;
-  vertical-align: middle;
-  pointer-events: none;
-  border-radius: 3px;
-  object-fit: cover;
-  transition: all 0.12s linear;
-  &::after {
-    content: '' attr(alt);
-    z-index: 2;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: #1890ff;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-  }
-}
-
+.common-icon,
 .circle {
-  color: #fff;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 18px;
-}
-
-.common-icon {
-  transition: all 0.1s linear;
-}
-
-.font-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   vertical-align: middle;
   color: inherit;
+}
+.logo-frame {
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    width 0.12s,
+    height 0.12s;
+}
+.icon,
+.circle {
+  width: 100%;
+  height: 100%;
+}
+.icon {
+  object-fit: contain;
+}
+.circle {
+  position: absolute;
+  inset: 0;
+  color: #fff;
 }

@@ -53,6 +53,12 @@ import { filter } from 'rxjs/operators'
 export class AppComponent {
   readonly isLogin: boolean = isLogin
   fetchIng = true
+  loadFailed = false
+  readonly $t = $t
+
+  reload() {
+    location.reload()
+  }
 
   constructor(
     private router: Router,
@@ -173,11 +179,12 @@ export class AppComponent {
           event.emit('WEB_FINISH')
           window.__FINISHED__ = true
         }, 100)
-      })
+      }).catch(() => { this.loadFailed = true })
     } else {
-      getNavs().finally(() => {
-        this.fetchIng = false
-      })
+      getNavs().then(
+        () => { this.fetchIng = false },
+        () => { this.loadFailed = true },
+      )
     }
   }
 

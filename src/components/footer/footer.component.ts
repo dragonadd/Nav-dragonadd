@@ -43,6 +43,11 @@ export class FooterComponent {
   }
 
   ngAfterViewInit() {
+    const images = document.querySelectorAll<HTMLImageElement>('#app-footer img')
+    for (const image of images) {
+      if (image.complete && !image.naturalWidth) image.hidden = true
+      else image.addEventListener('error', () => { image.hidden = true }, { once: true })
+    }
     const applyWebEls = document.querySelectorAll('#app-footer .applyweb')
     applyWebEls.forEach((el) => {
       el.addEventListener('click', this.handleApplyWeb)

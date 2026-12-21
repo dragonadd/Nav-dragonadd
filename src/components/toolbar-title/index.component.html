@@ -4,7 +4,14 @@
   *ngIf="dataSource && dataSource.title"
 >
   <div
-    class="cursor-pointer whitespace-nowrap ellipsis pr-4 flex items-center"
+    class="cursor-pointer flex items-center"
+    [class.ellipsis]="showSize"
+    [class.pr-4]="showSize"
+    role="button"
+    tabindex="0"
+    [attr.aria-expanded]="!dataSource.collapsed"
+    (keydown.enter)="onCollapse.emit()"
+    (keydown.space)="$event.preventDefault(); onCollapse.emit()"
     (click)="onCollapse.emit()"
   >
     <i
@@ -19,8 +26,12 @@
     ></i>
 
     <span class="ml-1 self-center align-middle">
-      {{ dataSource.title
-      }}{{ dataSource.nav.length < 10 ? '' : ' x ' + dataSource.nav.length }}
+      {{ dataSource.title }}
+      @if (dataSource.id === -1) {
+        · {{ dataSource.nav.length }}
+      } @else if (showSize && dataSource.nav.length >= 10) {
+        x {{ dataSource.nav.length }}
+      }
     </span>
 
     <ng-content *ngIf="dataSource.id !== -1">
@@ -52,6 +63,12 @@
     *ngIf="dataSource.id !== -1 && (isLogin || permissions.create)"
     nz-icon
     nzType="plus"
+    role="button"
+    tabindex="0"
+    [attr.aria-label]="$t('_addWeb')"
+    [title]="$t('_addWeb')"
+    (keydown.enter)="openCreateWebModal()"
+    (keydown.space)="$event.preventDefault(); openCreateWebModal()"
     nzTheme="outline"
     class="add-icon"
     (click)="openCreateWebModal()"

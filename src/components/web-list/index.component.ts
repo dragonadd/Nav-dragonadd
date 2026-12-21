@@ -2,7 +2,8 @@
 // Copyright @ 2018-present xiejiahe. All rights reserved.
 // See https://github.com/xjh22222228/nav
 
-import { Component, Input } from '@angular/core'
+import { Component, Input, DestroyRef, inject } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { CommonModule } from '@angular/common'
 import { navs } from 'src/store'
 import type { IWebProps } from 'src/types'
@@ -17,8 +18,6 @@ import { NzToolTipModule } from 'ng-zorro-antd/tooltip'
 import { DEFAULT_SORT_INDEX } from 'src/constants/symbol'
 import { CardComponent } from 'src/components/card/index.component'
 import event from 'src/utils/mitt'
-
-let DEFAULT_WEBSITE: Array<IWebProps> = []
 
 @Component({
   standalone: true,
@@ -35,6 +34,7 @@ export class WebListComponent {
   @Input() search = true
   @Input() overflow = false
 
+  private readonly destroy = inject(DestroyRef)
   dataList: IWebProps[] = []
 
   constructor(
@@ -45,30 +45,19 @@ export class WebListComponent {
   ) {}
 
   ngOnInit() {
-    const init = () => {
-      this.getTopWeb()
-      this.activatedRoute.queryParams.subscribe(() => {
+    this.getTopWeb()
+    const defaultWebsites = this.dataList
+    this.activatedRoute.queryParams
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe(() => {
         const { q } = queryString()
-
-        if (this.search && q.trim()) {
-          const result = fuzzySearch(navs(), q)
-          if (result.length === 0) {
-            this.dataList = []
-          } else {
-            this.dataList = result[0].nav.slice(0, this.max)
-          }
-        } else {
-          this.dataList = DEFAULT_WEBSITE
-        }
+        this.dataList =
+          this.search && q
+            ? fuzzySearch(navs(), q)
+                .flatMap((group) => group.nav)
+                .slice(0, this.max)
+            : defaultWebsites
       })
-    }
-    if (window.__FINISHED__) {
-      init()
-    } else {
-      event.on('WEB_FINISH', () => {
-        init()
-      })
-    }
   }
 
   // 获取置顶WEB
@@ -119,6 +108,5 @@ export class WebListComponent {
       event.emit('DOCK_LIST', dockList)
       this.dataList = this.dataList.slice(dockCount)
     }
-    DEFAULT_WEBSITE = this.dataList
   }
 }

@@ -310,6 +310,7 @@ export interface ISettings extends DailyTextSettings, WebInfoSettings {
 
   loadingCode: string
   openSearch: boolean
+  autoFetchWebInfo: boolean
   gitHubCDN: string
   components: IComponentItemProps[]
 

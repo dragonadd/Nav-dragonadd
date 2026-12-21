@@ -31,6 +31,8 @@ import { unregisterServiceWorkers, isPwaMode } from 'src/utils/sw'
   providers: [NzModalService, NzMessageService],
 })
 export class FixbarComponent {
+  @Input() inline = false
+  @Output() returnedTop = new EventEmitter<void>()
   @Input() showTop: boolean = true
   @Input() showCollapse: boolean = true
   @Input() collapsed: boolean = false
@@ -156,6 +158,7 @@ export class FixbarComponent {
   }
 
   goTop() {
+    this.returnedTop.emit()
     const config: ScrollToOptions = {
       top: 0,
       behavior: 'smooth',

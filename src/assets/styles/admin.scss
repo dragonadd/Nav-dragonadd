@@ -339,6 +339,49 @@
       min-height: 40px;
     }
     .admin-page {
+      .web-manager {
+        .ant-tabs-nav { margin-bottom: 12px; }
+        .ant-tabs-tab { padding-block: 10px; }
+        .ant-tabs-nav-list { width: 100%; justify-content: space-around; }
+        .ant-tabs-tab + .ant-tabs-tab { margin-left: 5px; }
+        .web-table .ant-btn-link { border: 0; }
+        .web-row-actions .web-edit { font-weight: 600; }
+        .web-table {
+          margin-top: 4px;
+          .ant-table { border: 0; }
+          .ant-table-container::before, .ant-table-container::after,
+          colgroup, .ant-table-measure-now, .ant-table-thead th:nth-child(n+3),
+          .ant-table-thead th::before { display: none; }
+          .ant-table-content { overflow: visible !important; }
+          table, thead, tbody { display: block; width: 100% !important; min-width: 0 !important; }
+          .ant-table-thead tr {
+            display: flex;
+            align-items: center;
+            th { padding: 8px 0; background: transparent; border: none; font-size: 12px; }
+            th:first-child { width: 38px; }
+          }
+          .ant-table-tbody > tr.ant-table-row {
+            display: grid;
+            grid-template-columns: 26px minmax(0, 1fr);
+            gap: 7px 4px;
+            margin-bottom: 10px;
+            padding: 12px 10px 3px;
+            border: 1px solid #dfe7f1;
+            border-radius: 12px;
+            &:has(.ant-checkbox-checked) { background: #f3f8ff; border-color: #98bbfa; }
+            > td {
+              min-width: 0;
+              grid-column: 1 / -1;
+              padding: 0;
+              background: transparent;
+              border: 0;
+              &:first-child { grid-column: 1; align-self: center; text-align: left; }
+              &:nth-child(2) { grid-column: 2; }
+              &:last-child { display: flex; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid #edf1f6; }
+            }
+          }
+        }
+      }
       .ant-form-horizontal .ant-form-item {
         display: block;
       }

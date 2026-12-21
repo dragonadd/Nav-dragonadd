@@ -69,6 +69,10 @@
             <nz-icon nzType="delete" aria-hidden="true" />
           </button>
         </div>
+        <button type="button" class="side-copy" [attr.aria-label]="copyUrlDone ? $t('_copySuccess') : $t('_copyUrl')"
+          [title]="copyUrlDone ? $t('_copySuccess') : $t('_copyUrl')" (click)="copyUrl(2)" (mouseleave)="copyMouseout()" (blur)="copyMouseout()">
+          <nz-icon [nzType]="copyUrlDone ? 'check' : 'copy'" />
+        </button>
         <a
           class="side-link"
           [href]="dataSource.url"
@@ -77,8 +81,8 @@
           <app-logo
             [src]="dataSource.icon"
             [name]="dataSource.name"
-            [size]="36"
-            [radius]="7"
+            [size]="34"
+            [radius]="10"
           />
           <div class="side-card-info">
             <div
@@ -91,6 +95,9 @@
               [innerHTML]="dataSource.desc"
               [title]="dataSource.__desc__ || dataSource.desc"
             ></div>
+            @if (commonService.searchKeyword && dataSource.breadcrumb?.[1]) {
+              <span class="source-category">{{ dataSource.breadcrumb?.[1] }}</span>
+            }
           </div>
         </a>
         <tag-list *ngIf="dataSource.tags?.length" [data]="dataSource.tags" />

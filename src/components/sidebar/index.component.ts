@@ -14,7 +14,7 @@ import { isMobile, isDark } from 'src/utils'
 import { NzIconModule } from 'ng-zorro-antd/icon'
 import { LogoComponent } from 'src/components/logo/logo.component'
 import { NzLayoutModule } from 'ng-zorro-antd/layout'
-import event from 'src/utils/mitt'
+import event, { listen } from 'src/utils/mitt'
 
 function getDefaultCollapsed(): boolean {
   if (isMobile()) {
@@ -53,7 +53,7 @@ export class SidebarComponent {
   constructor(public commonService: CommonService) {
     this.menuOpenId = this.navs[commonService.oneIndex]?.id || 0
 
-    event.on('EVENT_DARK', (isDark: unknown) => {
+    listen('EVENT_DARK', (isDark: unknown) => {
       this.isDark = isDark as boolean
     })
   }

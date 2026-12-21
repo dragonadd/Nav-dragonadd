@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, ViewChild } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { RouterLink } from '@angular/router'
 import { NzIconModule } from 'ng-zorro-antd/icon'
+import type { INavTwoProp } from 'src/types'
 import { CommonService } from 'src/services/common'
 import { CardComponent } from 'src/components/card/index.component'
 import { SearchComponent } from 'src/components/search/index.component'
@@ -35,13 +36,48 @@ import { $t } from 'src/locale'
   styleUrls: ['./index.component.scss'],
 })
 export default class SideComponent {
+  @ViewChild('searchSlot') searchSlot?: ElementRef<HTMLElement>
   @ViewChild('menuButton') menuButton?: ElementRef<HTMLButtonElement>
   readonly $t = $t
   private readonly breakpoint = window.matchMedia('(max-width: 768px)')
   mobile = this.breakpoint.matches
   menuOpen = false
+  pinned = false
+  listView = localStorage.getItem('nav:side-view') === 'list'
+  private observer?: IntersectionObserver
+
+  get currentCategory(): INavTwoProp | undefined {
+    const { navs, oneIndex, twoIndex } = this.commonService
+    return navs()[oneIndex]?.nav[twoIndex]
+  }
+
+  setView(list: boolean) {
+    this.listView = list
+    localStorage.setItem('nav:side-view', list ? 'list' : 'grid')
+  }
+
+  ngAfterViewInit() {
+    this.observeSearch()
+  }
+
+  private observeSearch() {
+    this.observer?.disconnect()
+    if (!this.searchSlot) return
+    this.observer = new IntersectionObserver(
+      ([entry]) => {
+        this.pinned =
+          entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0)
+      },
+      {
+        rootMargin: this.mobile ? '-61px 0px 0px' : '-10px 0px 0px',
+        threshold: 1,
+      },
+    )
+    this.observer.observe(this.searchSlot.nativeElement)
+  }
   private readonly onBreakpoint = () => {
     this.mobile = this.breakpoint.matches
+    this.observeSearch()
     this.menuOpen = false
   }
 
@@ -67,6 +103,7 @@ export default class SideComponent {
   }
 
   ngOnDestroy() {
+    this.observer?.disconnect()
     this.breakpoint.removeEventListener('change', this.onBreakpoint)
   }
 }

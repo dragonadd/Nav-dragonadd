@@ -1,40 +1,60 @@
 # Discovery Navigation
 
-Keep your favorite websites in one place. Discovery Navigation combines categorized bookmarks, site search, multiple themes and online editing for a personal toolbox, learning library or team links page.
+Build a searchable directory for your tools, study resources or team links. Organize websites into three levels of categories and find them by name, URL or the pinyin initials of a Chinese name.
 
-Deploy the website as static files and keep its content in a Git repository. The admin interface lets you maintain links and customize the site in your browser.
+Deploy the site on a static host. Git stores the links and settings, and the admin interface lets you edit and save them from your browser.
 
-[简体中文](README.md) · [Repository](https://github.com/dragonadd/nav1) · [User guide](docs/usage_EN.md) · [Deployment](#deployment)
+[简体中文](README.md) · [Repository](https://github.com/dragonadd/Nav-dragonadd) · [Run locally](#local-development) · [Deployment](#deployment) · [Admin guide](#admin-guide) · [User guide](docs/usage_EN.md)
 
-![Discovery Navigation Side homepage](docs/images/home-light.webp)
+![Side homepage with a category sidebar and groups of website cards](docs/images/home-light.webp)
 
 ## Features
 
-| Feature              | What you can do                                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Organize bookmarks   | Three-level categories, colored tags, moving, references, bulk actions and bookmark import / export                           |
-| Find links quickly   | Site search, custom search engines and stable category links you can bookmark or share                                        |
-| Choose an appearance | Light, Super, Sim, Side, Shortcut and App themes, with dark mode and mobile layouts                                           |
-| Edit online          | Manage websites, categories, widget parameters and settings, with a custom website information API and password / Token login |
-| Daily text           | Quotes, poetry and custom text in every theme, with multiple sources, date variables and daily caching                        |
-| Customize pages      | Banners, category icons, calendars, countdowns, images, news, HTML widgets and mobile PWA settings                            |
+| Feature         | What you can do                                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organize links  | Import browser bookmarks, sort or move websites, reference a link in another category and delete selected links in bulk                            |
+| Find websites   | Get suggestions as you type, search within a category, share a category or search URL and configure external search engines                        |
+| Browse in Side  | Switch between grid and list views. The browser remembers your choice. Search stays at the top as you scroll, and you can copy a URL from any card |
+| Choose a theme  | Pick Light, Super, Sim, Side, Shortcut or App. Enable dark mode, choose a separate mobile theme and configure the PWA                              |
+| Customize pages | Set banners, category icons, quotes, poetry and custom text. Supported themes also offer calendars, countdowns, images, news and other widgets     |
+| Manage the site | Filter and edit websites, adjust settings, download JSON backups and restore data on desktop or mobile                                             |
 
-Built with Angular 21, TypeScript 5.9, ng-zorro-antd and Tailwind CSS. GitHub, Gitee and GitLab repositories are supported.
+## Search and navigation
+
+If your directory contains 飞书文档, type `fswd` to find it by its pinyin initials. The default search ranks name matches first and also checks descriptions and URLs. Select **Current** to limit results to the open category. Sharing the page URL preserves that scope.
+
+| Shortcut                             | Action                                                                |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| `/` or `Ctrl + K` (`⌘ + K` on macOS) | Focus the search box and select its contents                          |
+| `↑` / `↓`                            | Select the previous or next suggestion                                |
+| `Enter`                              | Open the selected website, or show all results if nothing is selected |
+| `Esc`                                | Dismiss suggestions                                                   |
+
+Click the empty search box to view or clear up to five site searches submitted in the current tab. See [Search and navigation](docs/usage_EN.md#search-and-navigation) for details.
 
 ## Screenshots
 
-These are actual project screens using sample navigation data. Click an image to view it at full size.
+The screenshots use sample data. Click an image to open it at full size.
 
-| Website management                                                                                       | System settings                                                                                |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [![Website management with search, filters and editing](docs/images/admin.webp)](docs/images/admin.webp) | [![System settings organized into tabs](docs/images/settings.webp)](docs/images/settings.webp) |
+| Search results in list view                                                                               | Filtering websites by keyword                                                         |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [![Results for 开发 with the category of each website](docs/images/search.webp)](docs/images/search.webp) | [![Filtering the admin list for Git](docs/images/admin.webp)](docs/images/admin.webp) |
 
 <details>
-<summary>View dark mode and the mobile layout</summary>
+<summary>View mobile layouts and website management</summary>
 
-![Side theme in dark mode](docs/images/home-dark.webp)
+| Grid                                                                          | List                                                                                       | Website management                                                                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| [![Two-column mobile grid](docs/images/mobile.webp)](docs/images/mobile.webp) | [![Single-column mobile list](docs/images/mobile-list.webp)](docs/images/mobile-list.webp) | [![Filter, edit and move websites on mobile](docs/images/admin-mobile.webp)](docs/images/admin-mobile.webp) |
 
-<img src="docs/images/mobile.webp" alt="Discovery Navigation mobile layout" width="360" />
+</details>
+
+<details>
+<summary>View dark mode and site settings</summary>
+
+| Side in dark mode                                                                       | Settings for display and interaction                                                                                 |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [![Side homepage in dark mode](docs/images/home-dark.webp)](docs/images/home-dark.webp) | [![Separate controls for homepage search and website details](docs/images/settings.webp)](docs/images/settings.webp) |
 
 </details>
 
@@ -43,103 +63,104 @@ These are actual project screens using sample navigation data. Click an image to
 Use Node.js **22.12+ or 24+** and pnpm **11**.
 
 ```bash
-git clone https://github.com/dragonadd/nav1.git
-cd nav1
+git clone https://github.com/dragonadd/Nav-dragonadd.git
+cd Nav-dragonadd
 pnpm install --frozen-lockfile
 pnpm run start:reload
 ```
 
-Open [http://localhost:7002](http://localhost:7002). The admin route is `/system`. Online saving requires your own configured Git repository and a Token with write access.
+Open [http://localhost:7002/](http://localhost:7002/) or the [Side theme](http://localhost:7002/side) without signing in. To edit the site, open the [admin interface](http://localhost:7002/system).
+
+> **Before saving**, check the repository and branch under **Web info** in the admin interface. Even a local preview commits changes to the remote repository. To manage your fork, clone your own repository. Restart the preview after changing the configuration.
 
 ## Deployment
 
 ### 1. Configure your repository
 
-Fork the project or upload the source to your own Git repository. Set its URL in [nav.config.yaml](nav.config.yaml):
+When deploying from your GitHub fork, keep the defaults in [nav.config.yaml](nav.config.yaml). The build detects the owner, repository name and deployment branch. Leave `address` empty for static hosting.
 
 ```yaml
-gitRepoUrl: https://github.com/YOUR-USER/YOUR-REPOSITORY
+gitRepoUrl: auto
 branch: auto
+imageRepoUrl: auto
 address: ''
 hashMode: false
-imageRepoUrl: ''
 ```
 
-`branch: auto` follows the actual deployment branch. Content and password commits target that branch. For source ZIPs or build environments without Git or platform branch metadata, specify the branch name.
-
-To use a separate image repository, set `imageRepoUrl`, create its branch and grant write access. GitLab also requires `projectId`; see [repository configuration](docs/usage_EN.md#repository-and-image-configuration).
+- **Admin saves** go to the deployment branch. Local builds use this project's Git `origin` and current branch. After a rename, check that the deployment source and local `origin` point to the new URL, then rebuild.
+- **Image uploads** use the `images` branch in the same repository. If your fork only includes the default branch, create `images` before uploading or configure a separate image repository.
+- **Manual configuration** is available for source ZIPs and builds without repository metadata. Set `gitRepoUrl` and `branch` explicitly. GitLab also requires a `projectId`. See [Repository and image configuration](docs/usage_EN.md#repository-and-image-configuration).
 
 ### 2. Choose a host
 
-Build command: `pnpm run build`. Publish directory: **`dist/browser`**. Use Node.js **22.12+ or 24+** and install with `pnpm install --frozen-lockfile`.
+Use the same Node.js and pnpm versions as for local development. Install with `pnpm install --frozen-lockfile`, build with `pnpm run build` and publish **`dist/browser`**.
 
-| Host                                             | Setup                                                                                                                                           |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Cloudflare Pages](https://dash.cloudflare.com/) | Create a Pages project, connect Git and select the production branch. Use no framework preset and enter the build command and publish directory |
-| [Vercel](https://vercel.com/new)                 | Import the repository, use its root as Root Directory, enter the build command and output directory, then select the Production Branch          |
-| [Netlify](https://app.netlify.com/)              | Import from Git, select the deployment branch and use the root `netlify.toml` configuration                                                     |
+| Host                                             | Setup                                                                                                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Cloudflare Pages](https://dash.cloudflare.com/) | Connect the repository, select the production branch, choose no framework preset and enter the build command and output directory. Set `NODE_VERSION=22.12.0` if needed |
+| [Vercel](https://vercel.com/new)                 | Import the repository, use its root directory, enter the build command and output directory and choose the production branch                                            |
+| [Netlify](https://app.netlify.com/)              | Import from Git, choose the deployment branch and use the included [netlify.toml](netlify.toml)                                                                         |
 
-On Cloudflare Pages, set `NODE_VERSION=22.12.0` if needed. Enable the relevant preview branches in the host's branch settings. Configure a custom domain in the hosting dashboard.
+Configure preview branches and custom domains in your host's project settings.
 
 ### GitHub Pages
 
-The repository includes a [GitHub Actions deployment workflow](.github/workflows/deploy-gh-pages.yml):
+The included [GitHub Actions workflow](.github/workflows/deploy-gh-pages.yml) enables hash routing automatically.
 
-1. Commit the source and configuration. In **Settings → Pages → Source**, choose **GitHub Actions**.
-2. Enable workflows under **Actions**. Select **Deploy to GitHub Pages → Run workflow** and the publishing branch.
-3. After deployment, visit `https://USER.github.io/REPOSITORY/`.
+1. Keep `gitRepoUrl: auto` and `branch: auto` and leave `address` empty. The workflow verifies the repository and publishing branch.
+2. Under **Settings → Pages → Source**, choose **GitHub Actions**.
+3. Enable workflows under **Actions**. Select **Deploy to GitHub Pages → Run workflow** and choose the publishing branch.
+4. Open `https://USER.github.io/REPOSITORY/` once deployment finishes. Append `#/system` to enter the admin interface.
 
-Automatic deployment follows the repository's default branch. To publish another branch, set the repository variable `NAV_PAGES_BRANCH` under **Settings → Secrets and variables → Actions → Variables** to its full name.
-
-The workflow enables Hash routing. Append `#/system` to the site URL to enter the admin. Later source and content commits on the publishing branch trigger deployment.
+Source and content commits to the default branch trigger automatic deployment. To publish from another branch, set `NAV_PAGES_BRANCH` to its full name under **Settings → Secrets and variables → Actions → Variables**. The branch selected for a manual run applies only to that run.
 
 ### Manual builds
 
-```bash
-pnpm run build
+Run `pnpm run build` and upload the contents of `dist/browser` to your static host. For a manual GitHub Pages build, set `hashMode: true` in the YAML file and run `pnpm run build-gh-pages`.
 
-# For a manual GitHub Pages build, set hashMode: true in YAML first
-pnpm run build-gh-pages
-```
+When publishing manually, pull the admin commits from the configured branch, rebuild and upload the files after saving changes.
 
-Publish `dist/browser` to your static host. With manual publishing, rebuild and upload after saving content in the admin.
+## Admin guide
 
-## Getting started
+Open `/system` or `/#/system` with hash routing. Keep the subdirectory prefix if your site uses one.
 
-Open `/system`, or `/#/system` with Hash routing. Keep any subdirectory prefix.
+1. **Sign in** with a token that can write to the target repository. Create one on [GitHub](https://github.com/settings/personal-access-tokens/new), [Gitee](https://gitee.com/profile/personal_access_tokens) or [GitLab](https://gitlab.com/-/user_settings/personal_access_tokens). GitHub requires read and write access to repository contents.
+2. **Organize links** under **Website**. Search names, URLs or descriptions and filter by category or availability. Select a third-level category to add a website. You can also edit Side cards after signing in. Edits stay in your browser until you click **Save**. Refresh the site after the deployment finishes.
+3. **Customize the site** under **Settings**. Choose themes, banners, daily text and widgets. Under **Display and interaction**, control homepage search and [automatic website information](docs/usage_EN.md#automatic-website-information) independently. When adding a site, the lookup fills in only the name, icon and description fields you left blank. **Save** submits changes from all tabs.
+4. **Back up your data** under **Website → Backup**. On mobile, expand **Backup & restore** first. Importing JSON replaces the corresponding data, so [download a backup](docs/usage_EN.md#backups-and-imports) before importing.
 
-1. **Sign in** using a Token for the target repository. Create one on [GitHub](https://github.com/settings/personal-access-tokens/new), [Gitee](https://gitee.com/profile/personal_access_tokens) or [GitLab](https://gitlab.com/-/user_settings/personal_access_tokens). GitHub requires Contents read / write access.
-2. **Organize links** in Website management. Search, edit, move websites or maintain categories. Save the changes and wait for the current branch to deploy before refreshing.
-3. **Customize the site** under System settings. Save submits changes from every tab, including theme and daily text options.
-4. **Set a login password** in Login password management. Use at least eight characters containing letters and numbers. After deployment, you can choose password or Token login.
+[Category icons](docs/usage_EN.md#category-icons) accept image URLs and Font Awesome classes such as `fas fa-film` and `fab fa-github`.
 
-Side cards support editing after sign-in. Category icons accept image URLs or Font Awesome classes such as `fas fa-film` and `fab fa-github`.
-
-Use a dedicated Token and a strong password; password features require HTTPS or localhost. To revoke access, rotate or revoke the Token on the Git platform. See [authentication details](docs/authentication.md) for credentials and sessions, and the [user guide](docs/usage_EN.md) for themes, daily text and backups.
+For password login, set a password of at least eight characters containing letters and numbers under **Login password management**. It takes effect after deployment. Use HTTPS or localhost, a unique strong password and a dedicated token. To revoke access, revoke or rotate the token on your Git platform. See [authentication details](docs/authentication.md) for more information.
 
 ## Troubleshooting
 
-- **Refreshing admin returns 404:** History routing needs SPA fallback; use Hash routing on GitHub Pages.
-- **Saved changes are missing:** check the latest deployment and verify that the admin commit branch matches the publishing branch.
-- **Image uploads fail:** check the image repository, branch and Token write permissions.
-- **Daily text is unavailable:** the API must support CORS. Use HTTPS APIs on HTTPS sites, or configure custom text.
+| Symptom                               | What to check                                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Refreshing the admin page returns 404 | Configure a fallback to `index.html` for history routing. Use hash routing on GitHub Pages                    |
+| Saved changes are missing             | Verify the repository and branch that received the commit and check whether the host deployed it successfully |
+| Image uploads fail                    | Check the image repository, branch and token write permissions                                                |
+| Daily text fails to load              | Check that the API allows cross-origin requests. Use HTTPS endpoints on HTTPS sites or configure custom text  |
 
 ## Development and maintenance
+
+The project uses Angular 21, TypeScript 5.9, ng-zorro-antd and Tailwind CSS. Theme and admin pages in `src/view/` load on demand. Shared components live in `src/components/` and services in `src/services/`.
+
+Back up `data/` and `nav.config.yaml` together. Run `pnpm run init` to generate a compact site directory, a pinyin index and icon thumbnails in `src/generated/data/`. The editor and backups retain the original icons. Edit the source files or use the admin interface, since initialization overwrites generated files.
 
 ```bash
 pnpm test
 pnpm run lint
-
-# Browser checks after building
+pnpm run build
 pnpm run test:auth-ui
 pnpm run test:themes
 ```
 
-`src/view/` contains themes and admin pages, `src/components/` contains components, `src/services/` contains services and `data/` stores navigation and settings. Back up your `data/` and `nav.config.yaml` before upgrading or importing content.
+Set `NAV_SKIP_SPIDER=1` to skip batch fetching during local builds. Browser tests use the built site. Set `NAV_TEST_BROWSER` to the Chrome or Edge executable path if needed. See [Verification and upgrades](docs/usage_EN.md#verification-and-upgrades) for details.
 
 ## Credits and license
 
-Based on [nav](https://github.com/xjh22222228/nav), by xiejiahe. Admin login and daily text reference [NavBlog](https://github.com/dragonadd/Navblog); the Side layout takes inspiration from [ddgksf2013.top](https://ddgksf2013.top/).
+Based on [nav](https://github.com/xjh22222228/nav), by xiejiahe. Admin login and daily text reference [NavBlog](https://github.com/dragonadd/Navblog). The Side layout takes inspiration from [ddgksf2013.top](https://ddgksf2013.top/).
 
 For commercial sites, themes, projects, and applications, keep your source code private/proprietary by purchasing a [Commercial License](https://official.nav3.cn/pricing).
 

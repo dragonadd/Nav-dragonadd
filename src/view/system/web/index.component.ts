@@ -2,7 +2,7 @@
 // Copyright @ 2018-present xiejiahe. All rights reserved.
 // See https://github.com/xjh22222228/nav
 
-import { Component } from '@angular/core'
+import { Component, computed, signal } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 import type { INavTwoProp, INavThreeProp, IWebProps } from 'src/types'
@@ -76,15 +76,17 @@ export default class WebpComponent {
   readonly isLogin = isLogin
   navs = navs
   showCreateModal = false
+  backupsOpen = false
+  filtersOpen = false
   syncLoading = false
   uploading = false
   tabActive = 3
-  oneSelect = -1
-  twoSelect = -1
-  threeSelect = -1
+  readonly oneSelect = signal(-1)
+  readonly twoSelect = signal(-1)
+  readonly threeSelect = signal(-1)
   setOfCheckedId = new Set<number>()
-  websiteKeyword = ''
-  errorOnly = false
+  readonly websiteKeyword = signal('')
+  readonly errorOnly = signal(false)
 
   constructor(
     private modal: NzModalService,
@@ -93,15 +95,13 @@ export default class WebpComponent {
     public commonService: CommonService,
   ) {}
 
-  ngOnInit() {}
-
   get oneIndex() {
-    return this.navs().findIndex((item) => item.id === this.oneSelect)
+    return this.navs().findIndex((item) => item.id === this.oneSelect())
   }
 
   get twoIndex() {
     try {
-      return this.twoTableData.findIndex((item) => item.id === this.twoSelect)
+      return this.twoTableData.findIndex((item) => item.id === this.twoSelect())
     } catch {
       return -1
     }
@@ -110,7 +110,7 @@ export default class WebpComponent {
   get threeIndex() {
     try {
       return this.threeTableData.findIndex(
-        (item) => item.id === this.threeSelect,
+        (item) => item.id === this.threeSelect(),
       )
     } catch {
       return -1
@@ -119,7 +119,7 @@ export default class WebpComponent {
 
   get twoTableData(): INavTwoProp[] {
     try {
-      return this.navs().find((item) => item.id === this.oneSelect)?.nav || []
+      return this.navs().find((item) => item.id === this.oneSelect())?.nav || []
     } catch {
       return []
     }
@@ -128,28 +128,30 @@ export default class WebpComponent {
   get threeTableData(): INavThreeProp[] {
     try {
       return (
-        this.twoTableData.find((item) => item.id === this.twoSelect)?.nav || []
+        this.twoTableData.find((item) => item.id === this.twoSelect())?.nav ||
+        []
       )
     } catch {
       return []
     }
   }
 
-  get websiteTableData(): IWebProps[] {
-    const keyword = this.websiteKeyword.trim().toLowerCase()
+  readonly websiteTableData = computed<IWebProps[]>(() => {
+    const keyword = this.websiteKeyword().trim().toLowerCase()
     try {
       return this.navs()
-        .filter((one) => this.oneSelect === -1 || one.id === this.oneSelect)
+        .filter((one) => this.oneSelect() === -1 || one.id === this.oneSelect())
         .flatMap((one) => one.nav)
-        .filter((two) => this.twoSelect === -1 || two.id === this.twoSelect)
+        .filter((two) => this.twoSelect() === -1 || two.id === this.twoSelect())
         .flatMap((two) => two.nav)
         .filter(
-          (three) => this.threeSelect === -1 || three.id === this.threeSelect,
+          (three) =>
+            this.threeSelect() === -1 || three.id === this.threeSelect(),
         )
         .flatMap((three) => three.nav)
         .filter(
           (web) =>
-            (!this.errorOnly || web.ok === false) &&
+            (!this.errorOnly() || web.ok === false) &&
             [web.name, web.url, web.desc]
               .join(' ')
               .toLowerCase()
@@ -158,11 +160,11 @@ export default class WebpComponent {
     } catch {
       return []
     }
-  }
+  })
 
   get canSortWebsites() {
     return (
-      this.threeIndex >= 0 && !this.websiteKeyword.trim() && !this.errorOnly
+      this.threeIndex >= 0 && !this.websiteKeyword().trim() && !this.errorOnly()
     )
   }
 
@@ -171,7 +173,7 @@ export default class WebpComponent {
       this.navs(),
       this.twoTableData,
       this.threeTableData,
-      this.websiteTableData,
+      this.websiteTableData(),
     ][this.tabActive]
   }
 
@@ -189,7 +191,7 @@ export default class WebpComponent {
   }
 
   toggleErrorFilter() {
-    this.errorOnly = !this.errorOnly
+    this.errorOnly.set(!this.errorOnly())
     this.onTabChange()
   }
 
@@ -297,7 +299,7 @@ export default class WebpComponent {
           await updateFileContent({
             message: 'import settings',
             content: JSON.stringify({
-              ...settings,
+              ...settings(),
               ...data.settings,
             }),
             path: SETTING_PATH,
@@ -342,7 +344,7 @@ export default class WebpComponent {
           await updateFileContent({
             message: 'import component',
             content: JSON.stringify({
-              ...component,
+              ...component(),
               ...data.component,
             }),
             path: COMPONENT_PATH,
@@ -383,11 +385,11 @@ export default class WebpComponent {
   }
 
   openCreateWebModal(): any {
-    if (this.tabActive === 3 && this.threeSelect === -1) {
+    if (this.tabActive === 3 && this.threeSelect() === -1) {
       return this.message.error($t('_sel3'))
     }
     event.emit('CREATE_WEB', {
-      parentId: this.threeSelect,
+      parentId: this.threeSelect(),
     })
   }
 
@@ -400,8 +402,8 @@ export default class WebpComponent {
   onTabChange(index?: number) {
     if (index !== undefined) {
       this.tabActive = index
-      this.websiteKeyword = ''
-      this.errorOnly = false
+      this.websiteKeyword.set('')
+      this.errorOnly.set(false)
     }
     this.setOfCheckedId.clear()
   }
@@ -417,7 +419,7 @@ export default class WebpComponent {
       prev[index - 1] = current
       prev[index] = prevData
       setNavs(prev)
-      return prev
+      return [...prev]
     })
   }
 
@@ -432,7 +434,7 @@ export default class WebpComponent {
       prev[index + 1] = current
       prev[index] = next
       setNavs(prev)
-      return prev
+      return [...prev]
     })
   }
 
@@ -448,7 +450,7 @@ export default class WebpComponent {
         prev[this.oneIndex].nav[index - 1] = current
         prev[this.oneIndex].nav[index] = prevData
         setNavs(prev)
-        return prev
+        return [...prev]
       })
     } catch (error: any) {
       this.notification.error($t('_error'), error.message)
@@ -467,7 +469,7 @@ export default class WebpComponent {
         prev[this.oneIndex].nav[index + 1] = current
         prev[this.oneIndex].nav[index] = next
         setNavs(prev)
-        return prev
+        return [...prev]
       })
     } catch (error: any) {
       this.notification.error($t('_error'), error.message)
@@ -488,7 +490,7 @@ export default class WebpComponent {
         prev[this.oneIndex].nav[this.twoIndex].nav[index - 1] = current
         prev[this.oneIndex].nav[this.twoIndex].nav[index] = prevData
         setNavs(prev)
-        return prev
+        return [...prev]
       })
     } catch (error: any) {
       this.notification.error($t('_error'), error.message)
@@ -511,7 +513,7 @@ export default class WebpComponent {
         prev[this.oneIndex].nav[this.twoIndex].nav[index + 1] = current
         prev[this.oneIndex].nav[this.twoIndex].nav[index] = next
         setNavs(prev)
-        return prev
+        return [...prev]
       })
     } catch (error: any) {
       this.notification.error($t('_error'), error.message)
@@ -540,7 +542,7 @@ export default class WebpComponent {
         prev[this.oneIndex].nav[this.twoIndex].nav[this.threeIndex].nav[index] =
           prevData
         setNavs(prev)
-        return prev
+        return [...prev]
       })
     } catch (error: any) {
       this.notification.error($t('_error'), error.message)
@@ -574,7 +576,7 @@ export default class WebpComponent {
         prev[this.oneIndex].nav[this.twoIndex].nav[this.threeIndex].nav[index] =
           next
         setNavs(prev)
-        return prev
+        return [...prev]
       })
     } catch (error: any) {
       this.notification.error($t('_error'), error.message)
@@ -582,35 +584,36 @@ export default class WebpComponent {
   }
 
   hanldeOneSelect(id: number) {
-    this.oneSelect = id
-    this.twoSelect = -1
-    this.threeSelect = -1
+    this.oneSelect.set(id)
+    this.twoSelect.set(-1)
+    this.threeSelect.set(-1)
     this.onTabChange()
   }
 
   hanldeTwoSelect(id: number) {
-    this.twoSelect = id
-    this.threeSelect = -1
+    this.twoSelect.set(id)
+    this.threeSelect.set(-1)
     this.onTabChange()
   }
 
   hanldeThreeSelect(id: number) {
-    this.threeSelect = id
+    this.threeSelect.set(id)
     this.onTabChange()
   }
 
   openCreateClass(): any {
     if (this.tabActive === 0) {
       event.emit('EDIT_CLASS_OPEN')
+      return
     }
     // 检测是否有选择
-    if (this.tabActive === 1 && this.oneSelect === -1) {
+    if (this.tabActive === 1 && this.oneSelect() === -1) {
       return this.message.error($t('_sel1'))
     }
-    if (this.tabActive === 2 && this.twoSelect === -1) {
+    if (this.tabActive === 2 && this.twoSelect() === -1) {
       return this.message.error($t('_sel2'))
     }
-    const ids = [-1, this.oneSelect, this.twoSelect]
+    const ids = [-1, this.oneSelect(), this.twoSelect()]
     event.emit('EDIT_CLASS_OPEN', {
       id: ids[this.tabActive],
     })

@@ -117,7 +117,7 @@ export class EditClassComponent {
       this.submitting = true
       if (this.isEdit) {
         const ok = updateByClass(id, params)
-        ok && this.message.success($t('_modifySuccess'))
+        if (ok) this.message.success($t('_modifySuccess'))
       } else {
         params['id'] = getTempId()
         params['nav'] = []
@@ -126,12 +126,12 @@ export class EditClassComponent {
         // 非一级
         if (oneIndex !== -1 || twoIndex !== -1) {
           const ok = pushDataByAny(id, params)
-          ok && this.message.success($t('_addSuccess'))
+          if (ok) this.message.success($t('_addSuccess'))
         } else {
           navs.update((prev) => {
             prev.unshift(params as any)
             setNavs(prev)
-            return prev
+            return [...prev]
           })
         }
       }

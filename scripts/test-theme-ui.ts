@@ -2,16 +2,25 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
+import { setTimeout as delay } from 'node:timers/promises'
 import path from 'node:path'
 import puppeteer, { KnownDevices } from 'puppeteer'
 import { sessionKey } from '../src/utils/auth-session'
 
 const root = path.resolve('dist/browser')
 const config = JSON.parse(fs.readFileSync('nav.config.json', 'utf8'))
-const settings = JSON.parse(fs.readFileSync('data/settings.json', 'utf8'))
-const searchConfig = JSON.parse(fs.readFileSync('data/search.json', 'utf8'))
-const navigation = JSON.parse(fs.readFileSync('data/db.json', 'utf8'))
-const widgets = JSON.parse(fs.readFileSync('data/component.json', 'utf8'))
+const settings = JSON.parse(
+  fs.readFileSync('src/generated/data/settings.json', 'utf8'),
+)
+const searchConfig = JSON.parse(
+  fs.readFileSync('src/generated/data/search.json', 'utf8'),
+)
+const navigation = JSON.parse(
+  fs.readFileSync('src/generated/data/db.json', 'utf8'),
+)
+const widgets = JSON.parse(
+  fs.readFileSync('src/generated/data/component.json', 'utf8'),
+)
 const server = http.createServer((request, response) => {
   const url = new URL(request.url || '/', 'http://localhost')
   const target = path.resolve(root, '.' + decodeURIComponent(url.pathname))
@@ -46,7 +55,9 @@ const executablePath = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
 ].find((file) => file && fs.existsSync(file))
+const downloadPath = fs.mkdtempSync(path.join(os.tmpdir(), 'nav-theme-backup-'))
 const browser = await puppeteer.launch({
+  downloadBehavior: { policy: 'allow', downloadPath },
   headless: true,
   executablePath,
   args: ['--no-sandbox'],
@@ -224,6 +235,15 @@ try {
   for (const theme of ['light', 'super', 'sim', 'side', 'shortcut', 'app']) {
     await page.setViewport({ width: 1440, height: 960 })
     await page.goto(base + theme, { waitUntil: 'networkidle0' })
+    assert.equal(
+      await page.$$eval(
+        'app-search input[enterkeyhint=search]',
+        (inputs) =>
+          inputs.filter((input) => input.getClientRects().length > 0).length,
+      ),
+      settings.openSearch ? 1 : 0,
+      theme + ' 应遵循首页搜索开关并只显示一个搜索框',
+    )
     const daily = 'app-daily-text section'
     if (settings.hitokotoEnable === false) {
       assert.equal(
@@ -516,7 +536,11 @@ try {
       '旧 Index 地址应兼容跳转 Side',
     )
     assert.ok(await page.$('app-side .side-sidebar'), 'Side 应提供分类侧栏')
-    assert.ok(await page.$('app-side .side-hero app-search'), 'Side 应复用搜索')
+    assert.equal(
+      !!(await page.$('app-side .side-hero app-search')),
+      !!settings.openSearch,
+      'Side 遵循首页搜索设置',
+    )
     if (settings.openSearch)
       assert.ok(
         await page.$('app-side #search-engine-input'),
@@ -575,7 +599,19 @@ try {
       settings.openSearch &&
       searchConfig.list.every((engine: { blocked: boolean }) => engine.blocked)
     ) {
-      await page.type('app-side #search-engine-input', name)
+      await page.keyboard.press('/')
+      const input = 'app-side #search-engine-input'
+      assert.ok(
+        await page.$eval(
+          input,
+          (element) => element === document.activeElement,
+        ),
+      )
+      await page.keyboard.type('  ' + name + '  ')
+      await page.waitForSelector('.suggestions [role=option]')
+      await page.keyboard.press('ArrowDown')
+      await page.waitForSelector('.suggestions [aria-selected=true]')
+      await page.keyboard.press('Escape')
       await page.keyboard.press('Enter')
       await page.waitForFunction(
         (value) => new URL(location.href).searchParams.get('q') === value,
@@ -583,6 +619,57 @@ try {
         name,
       )
       assert.ok(await page.$('app-side .side-card'), '站内兜底搜索应真正生效')
+      assert.equal(
+        await page.$eval('.side-card .title', (el) => el.textContent?.trim()),
+        name,
+        '名称精确匹配排在最前',
+      )
+      await page.click('.category-link')
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('#search-engine-input') as HTMLInputElement)
+            .value === '',
+      )
+      await page.goBack()
+      await page.waitForFunction(
+        (term) =>
+          (document.querySelector('#search-engine-input') as HTMLInputElement)
+            .value === term,
+        {},
+        name,
+      )
+      await page.goForward()
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('#search-engine-input') as HTMLInputElement)
+            .value === '',
+      )
+      const categoryId = new URL(page.url()).searchParams.get('id')
+      await page.click('app-search .ant-select-selector')
+      await page.waitForSelector('.ant-select-item-option')
+      await page.$$eval('.ant-select-item-option', (options) =>
+        (
+          options.find(
+            (item) => item.textContent?.trim() === '当前',
+          ) as HTMLElement
+        ).click(),
+      )
+      await page.focus(input)
+      await page.keyboard.type('NAV_SCOPE_TEST')
+      await page.keyboard.press('Enter')
+      await page.waitForFunction(
+        () => new URL(location.href).searchParams.get('type') === '5',
+      )
+      assert.equal(
+        new URL(page.url()).searchParams.get('id'),
+        categoryId,
+        '当前分类搜索必须保留分类地址',
+      )
+      await page.click('app-side .clear-search')
+      await page.waitForFunction(
+        () =>
+          !location.search.includes('q=') && !location.search.includes('type='),
+      )
       assert.equal(
         new URL(page.url()).searchParams.has('_'),
         false,
@@ -624,6 +711,36 @@ try {
       '手机页面不能横向溢出',
     )
     await page.screenshot({ path: path.join(previews, 'side-mobile.png') })
+    await page.click('.view-switch button:last-child')
+    await page.waitForSelector('.side-shell.list-view')
+    assert.equal(
+      await page.$eval(
+        '.side-grid',
+        (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+      ),
+      1,
+    )
+    await page.click('.view-switch button:first-child')
+    await page.waitForSelector('.side-shell:not(.list-view)')
+    for (const [width, columns] of [
+      [320, 1],
+      [390, 2],
+    ]) {
+      await page.setViewport({ width, height: 844 })
+      assert.equal(
+        await page.$eval(
+          '.side-grid',
+          (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+        ),
+        columns,
+        width + 'px 网格列数',
+      )
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      )
+    }
     await page.evaluate(
       (key) =>
         sessionStorage.setItem(
@@ -663,15 +780,37 @@ try {
     await page.goto(base + 'system/web', { waitUntil: 'networkidle0' })
     const rows =
       'app-web .ant-tabs-tabpane-active .ant-table-tbody > tr.ant-table-row:not(.ant-table-placeholder)'
-    const allWebs = navigation.flatMap((one: any) =>
-      one.nav.flatMap((two: any) => two.nav.flatMap((three: any) => three.nav)),
-    )
+    const flatten = (data: any[]) =>
+      data
+        .flatMap((one) => one.nav)
+        .flatMap((two) => two.nav)
+        .flatMap((three) => three.nav)
+    const allWebs = flatten(navigation)
     assert.equal(
       (await page.$$(rows)).length,
       allWebs.length,
       '进入网站管理应直接显示全部网站',
     )
     await page.screenshot({ path: path.join(previews, 'website-desktop.png') })
+    await page.click('app-web .web-download-backup')
+    const backupPath = path.join(downloadPath, 'nav.json')
+    for (
+      let attempt = 0;
+      attempt < 100 && !fs.existsSync(backupPath);
+      attempt++
+    )
+      await delay(100)
+    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'))
+    const backedUpWebs = flatten(backup.db)
+    assert.equal(backedUpWebs.length, allWebs.length)
+    for (const [index, web] of backedUpWebs.entries()) {
+      assert.equal(web.id, allWebs[index].id)
+      assert.ok(
+        web.icon === allWebs[index].icon,
+        '管理端备份应保存原始图标，网站 ID ' + web.id,
+      )
+    }
+    console.log('PASS: 从访客切回管理员后，下载备份保留所有网站与原始图标')
     const firstRow = (await page.$$(rows))[0]
     const firstCheckbox = await firstRow.$('.ant-checkbox-input')
     assert.ok(firstCheckbox)
@@ -838,10 +977,35 @@ try {
       true,
       '手机管理页面不能横向溢出',
     )
+    assert.ok(
+      await page.$eval(
+        '.web-edit',
+        (item) => item.getBoundingClientRect().bottom < innerHeight,
+      ),
+      '手机首屏需要显示编辑操作',
+    )
+    assert.ok(
+      await page.$eval(
+        '.web-table .ant-table-content',
+        (item) => item.scrollWidth <= item.clientWidth,
+      ),
+      '网站列表不横向滚动',
+    )
     await page.screenshot({ path: path.join(previews, 'website-mobile.png') })
+    await page.click('.mobile-filters')
+    await page.waitForSelector('#nav-web-first', { visible: true })
+    await page.click('.mobile-filters')
+    await page.waitForSelector('#nav-web-first', { hidden: true })
+    await page.evaluate(() => scrollTo(0, 0))
     await page.setViewport({ width: 1440, height: 960 })
     await page.$$eval('app-web .ant-tabs-tab-btn', (tabs) =>
       (tabs[0] as HTMLElement).click(),
+    )
+    await page.waitForFunction(
+      (selector, count) => document.querySelectorAll(selector).length === count,
+      {},
+      rows,
+      navigation.length,
     )
     const rootRows = (await page.$$(rows)).length
     await page.$$eval(
@@ -865,7 +1029,23 @@ try {
     await page.$$eval('app-web .ant-tabs-tab-btn', (tabs) =>
       (tabs[1] as HTMLElement).click(),
     )
-    await page.click('app-web .ant-tabs-tabpane-active nz-select')
+    const categorySelector = 'app-web .ant-tabs-tabpane-active nz-select'
+    await page.waitForSelector(categorySelector, { visible: true })
+    await page.waitForFunction(
+      (selector) => {
+        const element = document.querySelector(selector)!
+        const bounds = element.getBoundingClientRect()
+        return element.contains(
+          document.elementFromPoint(
+            bounds.left + bounds.width / 2,
+            bounds.top + bounds.height / 2,
+          ),
+        )
+      },
+      {},
+      categorySelector,
+    )
+    await page.click(categorySelector)
     await page.waitForSelector('.cdk-overlay-pane .ant-select-item-option')
     await page.$$eval('.cdk-overlay-pane .ant-select-item-option', (options) =>
       (options[0] as HTMLElement).click(),
@@ -1174,5 +1354,6 @@ try {
   }
 } finally {
   await browser.close()
+  fs.rmSync(downloadPath, { recursive: true, force: true })
   await new Promise<void>((resolve) => server.close(() => resolve()))
 }

@@ -22,6 +22,7 @@ import event from 'src/utils/mitt'
   styleUrls: ['./index.component.scss'],
 })
 export class ToolbarTitleWebComponent {
+  @Input() showSize = true
   @Input() dataSource!: INavThreeProp
   @Output() onCollapse = new EventEmitter()
 

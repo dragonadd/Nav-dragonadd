@@ -48,7 +48,7 @@ import type {
   IWebProps,
   ThemeType,
 } from 'src/types'
-import event from 'src/utils/mitt'
+import { listen } from 'src/utils/mitt'
 import footTemplate from 'src/components/footer/template'
 import { replaceJsdelivrCDN } from 'src/utils/pureUtils'
 import {
@@ -185,7 +185,7 @@ export default class SystemSettingComponent {
     groupPayload.runtime = [new Date(this.settings.runtime)]
     this.validateForm = this.fb.group(groupPayload)
 
-    event.on('GITHUB_USER_INFO', (data: any) => {
+    listen('GITHUB_USER_INFO', (data: any) => {
       if (!this.validateForm.get('email')?.value) {
         this.validateForm.get('email')!.setValue(data.email)
       }

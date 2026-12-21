@@ -44,6 +44,7 @@ Thumbs.db
 src/index.html
 nav.config.json
 /src/generated/auth/
+/src/generated/data/
 _upload
 test.md
 data/collect.json

@@ -2,5 +2,14 @@
 // Copyright @ 2018-present xiejiahe. All rights reserved.
 // See https://github.com/xjh22222228/nav
 import mitt from 'mitt'
+import { DestroyRef, inject } from '@angular/core'
 
-export default mitt()
+const events = mitt()
+export default events
+
+// Call in an Angular injection context so a destroyed theme cannot keep reacting.
+export function listen(name: string, handler: (value: unknown) => void) {
+  const destroy = inject(DestroyRef)
+  events.on(name, handler)
+  destroy.onDestroy(() => events.off(name, handler))
+}

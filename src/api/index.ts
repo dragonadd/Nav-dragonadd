@@ -219,7 +219,7 @@ export async function updateFileContent({
         content,
       })
       .then((res) => {
-        refresh && getContentes()
+        if (refresh) getContentes()
         requestActionUrl()
         return res
       })

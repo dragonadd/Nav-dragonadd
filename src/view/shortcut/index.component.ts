@@ -1,7 +1,7 @@
 // 开源项目，未经作者同意，不得以抄袭/复制代码/修改源代码版权信息。
 // Copyright @ 2018-present xiejiahe. All rights reserved.
 
-import { Component } from '@angular/core'
+import { Component, HostListener } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { NgStyle } from '@angular/common'
 import { isDark as isDarkFn, getDateTime, isMobile } from 'src/utils'
@@ -15,7 +15,7 @@ import { NzToolTipModule } from 'ng-zorro-antd/tooltip'
 import { FixbarComponent } from 'src/components/fixbar/index.component'
 import { WebListComponent } from 'src/components/web-list/index.component'
 import { LogoComponent } from 'src/components/logo/logo.component'
-import event from 'src/utils/mitt'
+import { listen } from 'src/utils/mitt'
 
 @Component({
   standalone: true,
@@ -51,24 +51,19 @@ export default class ShortcutComponent {
   frameLoad = false
 
   constructor(public jumpService: JumpService) {
-    event.on('EVENT_DARK', (isDark: any) => {
+    listen('EVENT_DARK', (isDark: any) => {
       this.isDark = isDark
     })
-    event.on('DOCK_LIST', (dockList: any) => {
+    listen('DOCK_LIST', (dockList: any) => {
       this.dockList = dockList
     })
     this.getDateTime()
   }
 
-  ngOnInit() {
-    document.addEventListener('visibilitychange', (e: any) => {
-      const hide = e.target.hidden
-      if (hide) {
-        clearTimeout(this.timer)
-      } else {
-        this.getDateTime()
-      }
-    })
+  @HostListener('document:visibilitychange')
+  visibilityChanged() {
+    clearTimeout(this.timer)
+    if (!document.hidden) this.getDateTime()
   }
 
   handleMouseLeave(e: any) {

@@ -254,7 +254,7 @@ export class CreateWebComponent {
   }
 
   async onUrlBlur() {
-    if (!settings().openSearch) {
+    if (!(settings().autoFetchWebInfo ?? settings().openSearch)) {
       return
     }
     let url = this.url

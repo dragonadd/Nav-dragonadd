@@ -20,6 +20,16 @@ Object.assign(globalThis, {
 })
 NProgress.start = () => NProgress
 NProgress.done = () => NProgress
+const { initializeWebInfoSettings } = await import('../src/utils/web-info')
+test('网址补全继承旧开关，后续可以独立设置', () => {
+  const original = { openSearch: false }
+  initializeWebInfoSettings(original)
+  assert.equal(Reflect.get(original, 'autoFetchWebInfo'), false)
+  const separate = { openSearch: false, autoFetchWebInfo: true }
+  initializeWebInfoSettings(separate)
+  assert.equal(separate.autoFetchWebInfo, true)
+  assert.equal(separate.openSearch, false)
+})
 const { settings } = await import('../src/store')
 const { httpNav } = await import('../src/utils/http')
 const { getWebInfo } = await import('../src/api')

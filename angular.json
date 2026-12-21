@@ -39,6 +39,11 @@
                 "input": "public"
               },
               {
+                "glob": "*.webp",
+                "input": "src/generated/data/icons",
+                "output": "assets/nav-icons"
+              },
+              {
                 "glob": "auth.json",
                 "input": "src/generated/auth",
                 "output": "data"

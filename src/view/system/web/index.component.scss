@@ -118,21 +118,119 @@
   padding: 12px 14px;
   vertical-align: top;
 }
-@media (max-width: 767px) {
-  .page-actions {
-    top: 68px;
-  }
+.mobile-filters,
+.mobile-backups,
+.mobile-summary,
+.short-label,
+.select-label {
+  display: none;
+}
+@media (min-width: 768px) and (max-width: 1120px) {
   .web-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 12px;
-    .web-search,
-    label:last-child {
+  }
+}
+@media (max-width: 767px) {
+  .web-manager .page-actions {
+    top: 64px;
+    margin-bottom: 4px;
+    padding-block: 5px;
+    gap: 7px;
+    &:not(.backups-open) .extra-action {
+      display: none;
+    }
+    .mobile-backups {
+      display: inline-flex;
+      margin-left: auto;
+      align-items: center;
+    }
+  }
+  .web-save-tip {
+    margin-bottom: 5px;
+    line-height: 1.5;
+  }
+  .web-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    border: 0;
+    &:not(.filters-open) label:not(.web-search) {
+      display: none;
+    }
+    label:not(.web-search) {
       grid-column: 1 / -1;
+      gap: 4px;
+    }
+    .web-search span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .web-search input {
+      height: 40px;
+      font-size: 16px;
+    }
+    .web-search input::placeholder {
+      font-size: 13px;
+    }
+    .mobile-filters {
+      display: inline-flex;
+      align-items: center;
+      padding-inline: 12px;
+    }
+  }
+  .mobile-summary {
+    display: block;
+    width: 100%;
+    background: #eff6ff;
+    border: 0;
+    padding: 7px 10px;
+    margin-top: 8px;
+    color: #285ca7;
+    text-align: left;
+    overflow-wrap: anywhere;
+    border-radius: 7px;
+  }
+  .web-list-actions {
+    gap: 6px;
+    margin: 9px 0 4px;
+    button {
+      flex: 1;
+      padding-inline: 6px;
+      font-size: 13px;
     }
   }
   .web-result-count {
     flex-basis: 100%;
-    margin-top: 4px;
+    margin: 3px 0 0;
+  }
+  .web-category-tip:not(.is-open),
+  .desktop-label {
+    display: none;
+  }
+  .short-label,
+  .select-label {
+    display: inline;
+  }
+  .web-name {
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  .web-description {
+    font-size: 13px;
+    -webkit-line-clamp: 2;
+  }
+  .web-category {
+    margin: 0;
+    font-size: 12px;
+  }
+  .web-row-actions,
+  .web-sort-actions {
+    gap: 2px;
+  }
+  .web-row-actions button,
+  .web-sort-actions button {
+    padding-inline: 7px;
   }
 }
 .file-upload {

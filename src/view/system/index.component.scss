@@ -223,7 +223,12 @@
     display: none;
   }
   .content {
-    padding: 24px 16px 100px;
+    padding: 16px 12px 90px;
+    &:has(.web-manager) {
+      padding-top: 10px;
+      .admin-page-heading { display: none; }
+      .admin-page { padding: 8px 12px 12px; }
+    }
   }
   .admin-page-heading {
     margin-bottom: 20px;

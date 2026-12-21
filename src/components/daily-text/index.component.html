@@ -10,7 +10,7 @@
     }
     <div aria-live="polite">
       @for (part of parts(); track $index) {
-        <figure>
+        <figure [class.custom-line]="part.template">
           <blockquote>{{ part.text }}</blockquote>
           @if (part.attribution && (part.from || part.author)) {
             <figcaption>

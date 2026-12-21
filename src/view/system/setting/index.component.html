@@ -117,6 +117,14 @@
           </nz-form-item>
           <nz-form-item>
             <nz-form-label [nzSpan]="4" [nzNoColon]="true">{{
+              $t('_autoFetchWebInfo')
+            }}</nz-form-label>
+            <nz-form-control [nzSpan]="20">
+              <label nz-checkbox formControlName="autoFetchWebInfo"></label>
+            </nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label [nzSpan]="4" [nzNoColon]="true">{{
               $t('_showLanguage')
             }}</nz-form-label>
             <nz-form-control [nzSpan]="20">

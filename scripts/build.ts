@@ -3,6 +3,7 @@
 // See https://github.com/xjh22222228/nav
 
 import fs from 'fs'
+import { writeCatalog } from './catalog'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js'
 import timezone from 'dayjs/plugin/timezone.js'
@@ -12,7 +13,7 @@ import {
   spiderWebs,
   PATHS,
   getConfig,
-  fileWriteStream,
+  generatedData,
   writePWA,
 } from './utils'
 import type { INavProps, ISettings } from '../src/types/index'
@@ -33,10 +34,10 @@ const handleFileOperation = (operation: () => any): any => {
 }
 
 const db: INavProps[] = handleFileOperation(() =>
-  JSON.parse(fs.readFileSync(PATHS.db, 'utf-8')),
+  JSON.parse(fs.readFileSync(generatedData.db, 'utf-8')),
 )
 const settings: ISettings = handleFileOperation(() =>
-  JSON.parse(fs.readFileSync(PATHS.settings, 'utf-8')),
+  JSON.parse(fs.readFileSync(generatedData.settings, 'utf-8')),
 )
 
 const seoTemplate = writeSEO(db, { settings })
@@ -57,18 +58,10 @@ handleFileOperation(() =>
   ),
 )
 
-let errorUrlCount = 0
-
-process.on('exit', async () => {
+// Finish writing generated data before Angular starts bundling.
+if (process.env.NAV_SKIP_SPIDER !== '1' && !config.address) {
+  const { webs, errorUrlCount } = await spiderWebs(db, settings)
   settings.errorUrlCount = errorUrlCount
-  fs.writeFileSync(PATHS.settings, JSON.stringify(settings))
-  await fileWriteStream(PATHS.db, config.address ? [] : db)
-
-  if (config.address) {
-    await fileWriteStream(PATHS.serverdb, db)
-  }
-  console.log('All success!')
-})
-
-const { errorUrlCount: count } = await spiderWebs(db, settings)
-errorUrlCount = count
+  fs.writeFileSync(generatedData.settings, JSON.stringify(settings))
+  await writeCatalog(webs)
+}

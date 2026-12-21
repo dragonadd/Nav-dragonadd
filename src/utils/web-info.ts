@@ -1,6 +1,8 @@
 import { pickByPath } from './daily-text'
 
 export interface WebInfoSettings {
+  openSearch?: boolean
+  autoFetchWebInfo?: boolean
   webInfoApi?: string
   webInfoMethod?: 'GET' | 'POST'
   webInfoTitlePath?: string
@@ -14,6 +16,7 @@ export interface WebInfo {
 }
 
 export function initializeWebInfoSettings(settings: WebInfoSettings): void {
+  settings.autoFetchWebInfo ??= settings.openSearch ?? true
   settings.webInfoApi ??= ''
   settings.webInfoMethod ??= 'POST'
   settings.webInfoTitlePath ??= 'title'

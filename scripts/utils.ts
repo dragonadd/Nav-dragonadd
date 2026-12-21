@@ -31,6 +31,7 @@ import sharp from 'sharp'
 import axios from 'axios'
 import { execFileSync } from 'node:child_process'
 import { resolveDeploymentBranch } from './deployment-branch'
+import { resolveRepositories } from './deployment-repository'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -42,6 +43,20 @@ export const TAG_ID3 = -3
 export const TAG_ID_NAME1 = '中文'
 export const TAG_ID_NAME2 = '英文'
 export const TAG_ID_NAME3 = 'GitHub'
+
+const generated = path.resolve('src', 'generated', 'data')
+export const generatedData = {
+  root: generated,
+  db: path.join(generated, 'db.json'),
+  catalog: path.join(generated, 'catalog.json'),
+  initials: path.join(generated, 'initials.json'),
+  icons: path.join(generated, 'icons'),
+  settings: path.join(generated, 'settings.json'),
+  search: path.join(generated, 'search.json'),
+  component: path.join(generated, 'component.json'),
+  tag: path.join(generated, 'tag.json'),
+  internal: path.join(generated, 'internal.json'),
+}
 
 export const PATHS = {
   root: path.resolve('dist', 'browser'),
@@ -78,22 +93,27 @@ export const getConfig = () => {
     any
   >
 
-  const gitRepoUrl = removeTrailingSlashes(config['gitRepoUrl'] || '').replace(
-    /\.git$/,
-    '',
-  )
-
-  const branchSetting = String(config['branch'] ?? 'auto')
-  let localBranch = ''
-  if (branchSetting === 'auto') {
+  const git = (...args: string[]) => {
     try {
-      localBranch = execFileSync('git', ['branch', '--show-current'], {
+      // 源码 ZIP 可能解压在其他仓库内，不能沿目录向上查找。
+      return execFileSync('git', ['--git-dir=.git', ...args], {
         encoding: 'utf8',
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
       }).replace(/\r?\n$/, '')
-    } catch {}
+    } catch {
+      return ''
+    }
   }
+  const repositories = resolveRepositories(
+    config['gitRepoUrl'] ?? 'auto',
+    config['imageRepoUrl'] ?? '',
+    process.env,
+    () => git('config', '--local', '--get-all', 'remote.origin.url'),
+  )
+  const branchSetting = String(config['branch'] ?? 'auto')
+  const localBranch =
+    branchSetting === 'auto' ? git('branch', '--show-current') : ''
   const branch = resolveDeploymentBranch(
     branchSetting,
     process.env,
@@ -107,7 +127,7 @@ export const getConfig = () => {
     if (!repository || !sourceBranch)
       throw new Error('缺少 GitHub Pages 的仓库或分支信息')
     if (
-      gitRepoUrl.toLowerCase() !==
+      repositories.gitRepoUrl.toLowerCase() !==
       `https://github.com/${repository}`.toLowerCase()
     )
       throw new Error(
@@ -128,8 +148,7 @@ export const getConfig = () => {
   return {
     version: pkgJson.version,
     zorroDark: `//gcore.jsdelivr.net/npm/ng-zorro-antd@${zorroVersion}/ng-zorro-antd.dark.min.css`,
-    gitRepoUrl,
-    imageRepoUrl: config['imageRepoUrl'],
+    ...repositories,
     branch,
     hashMode: isGitHubPages ? true : config['hashMode'],
     address: config['address'],
@@ -321,9 +340,9 @@ export function setWebs(
         delete webItem.top
         delete webItem.topTypes
       }
-      !webItem.ownVisible && delete webItem.ownVisible
-      webItem.index === '' && delete webItem.index
-      ;(webItem.topTypes ?? []).length === 0 && delete webItem.topTypes
+      if (!webItem.ownVisible) delete webItem.ownVisible
+      if (webItem.index === '') delete webItem.index
+      if (!webItem.topTypes?.length) delete webItem.topTypes
     },
   })
 
@@ -369,7 +388,7 @@ export function writeTemplate({
   seoTemplate,
 }: TemplateParams): string {
   const search: ISearchProps = JSON.parse(
-    fs.readFileSync(PATHS.search, 'utf-8'),
+    fs.readFileSync(generatedData.search, 'utf-8'),
   )
 
   function getLoadKey(): string {
@@ -627,65 +646,6 @@ export async function spiderWebs(
     webs: navs,
     errorUrlCount,
     time: diff,
-  }
-}
-
-export async function fileWriteStream(path: string, data: object | string) {
-  const strings = typeof data === 'string' ? data : JSON.stringify(data)
-  const CHUNK_SIZE = 1024 * 1024
-  const stream1 = fs.createWriteStream(path)
-
-  const stream1Promise = new Promise((resolve, reject) => {
-    stream1.on('finish', () => resolve(`${path} written`))
-    stream1.on('error', (err) => reject(err))
-  })
-
-  const writeChunks = (stream: fs.WriteStream, data: string) => {
-    return new Promise<void>((resolve, reject) => {
-      const totalLength = data.length
-      let position = 0
-
-      const writeNextChunk = () => {
-        if (position >= totalLength) {
-          stream.end()
-          resolve()
-          return
-        }
-
-        // 计算当前块的结束位置
-        const end = Math.min(position + CHUNK_SIZE, totalLength)
-        // 提取当前块
-        const chunk = data.slice(position, end)
-
-        // 写入当前块
-        const canContinue = stream.write(chunk, 'utf8')
-        position = end
-
-        // 如果流已满，等待'drain'事件后继续
-        if (!canContinue) {
-          stream.once('drain', writeNextChunk)
-        } else {
-          // 使用setImmediate避免调用栈溢出
-          setImmediate(writeNextChunk)
-        }
-      }
-
-      writeNextChunk()
-
-      stream.on('error', (err) => {
-        reject(err)
-      })
-    })
-  }
-
-  try {
-    await writeChunks(stream1, strings)
-    const results = await stream1Promise
-    return results
-  } catch (err) {
-    stream1.end()
-    console.log(`Failed to write files: ${(err as Error).message}`)
-    return err
   }
 }
 

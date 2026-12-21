@@ -1,14 +1,17 @@
 // 开源项目，未经作者同意，不得以抄袭/复制代码/修改源代码版权信息。
 // Copyright @ 2018-present xiejiahe. All rights reserved.
 // See https://github.com/xjh22222228/nav
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core'
-import { CommonModule } from '@angular/common'
-import { randomColor, getTextContent } from 'src/utils'
+import {
+  Component,
+  Input,
+  ChangeDetectionStrategy,
+  SimpleChanges,
+} from '@angular/core'
+import { getTextContent } from 'src/utils'
 import { getFontAwesomeClass } from 'src/utils/pureUtils'
 
 @Component({
   standalone: true,
-  imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-logo',
   templateUrl: './logo.component.html',
@@ -20,36 +23,35 @@ export class LogoComponent {
   @Input() size: number = 35
   @Input() radius: number = 3
 
-  backgroundColor: string = '#1890ff'
-  firstLetter: string = ''
-  isError: boolean = false
-
-  constructor() {}
+  backgroundColor = ''
+  firstLetter = ''
+  isError = false
+  loaded = false
 
   get fontClass() {
-    return getFontAwesomeClass(this.src)
+    const value = getFontAwesomeClass(this.src)
+    return value.includes('fa-openai') ? 'fa-solid fa-microchip' : value
   }
 
-  ngOnChanges() {
-    this.isError = false
-    this.getFirstLetter()
-    if (!this.src) this.generateColor()
-  }
-
-  private generateColor() {
-    this.backgroundColor = `linear-gradient(45deg, #fff, ${randomColor()} 41%)`
-  }
-
-  private getFirstLetter() {
-    this.firstLetter = ''
-    if (this.name) {
-      this.firstLetter = getTextContent(this.name)[0]?.toUpperCase() || ''
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['src']) {
+      this.isError = false
+      this.loaded = false
     }
-  }
-
-  onError() {
-    this.isError = true
-    this.generateColor()
-    this.getFirstLetter()
+    const name = getTextContent(this.name).trim()
+    this.firstLetter = Array.from(name)[0]?.toUpperCase() || '↗'
+    const palette = [
+      '#387096',
+      '#537f7c',
+      '#5b6ba7',
+      '#ac675d',
+      '#946744',
+      '#70659e',
+      '#42788a',
+      '#955d7d',
+    ]
+    let hash = 0
+    for (const letter of name) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0
+    this.backgroundColor = palette[hash % palette.length]
   }
 }

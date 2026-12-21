@@ -1,5 +1,9 @@
 <div class="fetchIng flex-center" *ngIf="fetchIng; else done">
-  <nz-spin nzSimple [nzSize]="'large'"></nz-spin>
+  @if (loadFailed) {
+    <button type="button" (click)="reload()">{{ $t('_retryCatalog') }}</button>
+  } @else {
+    <nz-spin nzSimple [nzSize]="'large'"></nz-spin>
+  }
 </div>
 
 <ng-template #done>

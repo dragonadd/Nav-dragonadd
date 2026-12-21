@@ -1,7 +1,4 @@
-<div
-  class="search-engine"
-  *ngIf="searchEngineList && searchEngineList.length > 0"
->
+<div class="search-engine" *ngIf="enabled">
   <img
     *ngIf="showLogo && logoImage"
     class="pointer-events-none mb-4 select-none"
@@ -10,7 +7,7 @@
   />
 
   <div
-    class="input-wrapper dark-bg dark-border-color max-[768px]:!w-[90%]"
+    class="input-wrapper dark-bg dark-border-color"
     [class.removeAddon]="currentEngine.url"
   >
     <nz-input-group
@@ -25,22 +22,38 @@
         [placeholder]="currentEngine.placeholder || ''"
         [attr.aria-label]="currentEngine.placeholder || $t('_sideSearch')"
         [(ngModel)]="keyword"
-        autofocus
-        id="search-engine-input"
-        (keyup)="onKey($event)"
+        [id]="inputId"
+        role="combobox"
+        aria-autocomplete="list"
+        [attr.aria-controls]="suggestions.length ? listId : null"
+        [attr.aria-expanded]="!!suggestions.length"
+        [attr.aria-activedescendant]="
+          selected < 0 ? null : listId + '-' + selected
+        "
+        enterkeyhint="search"
+        (keydown)="onKey($event)"
+        (ngModelChange)="suggest()"
+        (click)="suggest()"
+        (compositionstart)="composing = true; close()"
+        (compositionend)="composing = false; keyword = input.value; suggest()"
+        (blur)="onBlur($event)"
         autocomplete="off"
         #input
       />
     </nz-input-group>
     <ng-template #prefixIcon>
-      <div
+      <button
+        type="button"
+        *ngIf="searchEngineList.length > 1 || currentEngine.icon"
+        [attr.aria-label]="currentEngine.name"
+        [disabled]="searchEngineList.length === 1"
         class="left-icon"
         [nzPopoverTrigger]="searchEngineList.length > 1 ? 'click' : null"
         [ngStyle]="{ 'background-image': 'url(' + currentEngine.icon + ')' }"
         nz-popover
         nzPopoverPlacement="bottomLeft"
         [nzPopoverContent]="contentTemplate"
-      ></div>
+      ></button>
 
       <ng-template #contentTemplate>
         <div class="engine-main">
@@ -62,13 +75,32 @@
     </ng-template>
 
     <ng-template #suffixIcon>
-      <i
-        class="search-icon iconfont iconsousuo dark-text"
+      @if (keyword) {
+        <button
+          type="button"
+          class="clear-search"
+          [attr.aria-label]="$t('_clearQuery')"
+          (click)="clear()"
+        >
+          ×
+        </button>
+      } @else {
+        <kbd aria-hidden="true">/</kbd>
+      }
+      <button
+        type="button"
+        class="search-icon"
+        [attr.aria-label]="
+          currentEngine.url ? currentEngine.name : $t('_sideSearch')
+        "
         (click)="triggerSearch()"
-      ></i>
+      >
+        <i class="iconfont iconsousuo" aria-hidden="true"></i>
+      </button>
     </ng-template>
     <ng-template #addOnBeforeTemplate>
       <nz-select
+        [attr.aria-label]="$t('_searchScope')"
         [(ngModel)]="searchTypeValue"
         *ngIf="!currentEngine.url"
         (ngModelChange)="onSelectChange()"
@@ -112,5 +144,45 @@
         ></nz-option>
       </nz-select>
     </ng-template>
+    @if (suggestions.length) {
+      <div
+        class="suggestions"
+        (mousedown)="$event.preventDefault()"
+        (focusout)="onBlur($event)"
+      >
+        @if (!keyword.trim()) {
+          <div class="history-heading">
+            {{ $t('_searchHistory') }}
+            <button type="button" (click)="clearHistory()">
+              {{ $t('_clearHistory') }}
+            </button>
+          </div>
+        }
+        <div role="listbox" [id]="listId">
+          @for (item of suggestions; track $index) {
+            <button
+              type="button"
+              role="option"
+              tabindex="-1"
+              [id]="listId + '-' + $index"
+              [attr.aria-selected]="selected === $index"
+              (click)="choose(item)"
+            >
+              @if (item.url) {
+                <app-logo
+                  [src]="item.icon || ''"
+                  [name]="item.text"
+                  [size]="22"
+                  [radius]="6"
+                />
+              }
+              <span>{{ item.text }}</span>
+              <small>{{ item.category }}</small>
+              <span aria-hidden="true">{{ item.url ? '↗' : '↖' }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
   </div>
 </div>

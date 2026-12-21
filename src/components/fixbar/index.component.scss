@@ -34,6 +34,8 @@
   }
 
   .wrapper {
+    border: 0;
+    padding: 0;
     width: 40px;
     height: 40px;
     margin-top: 10px;
@@ -85,4 +87,29 @@
       transform: rotate(-360deg);
     }
   }
+}
+
+.fixbar.inline-tools {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--side-border);
+  .wrapper {
+    color: var(--side-muted);
+    width: 34px;
+    height: 36px;
+    visibility: visible;
+    opacity: 1;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 9px;
+    background: transparent !important;
+    &:hover, &:focus-visible { background: var(--side-hover) !important; transform: none; }
+  }
+  .scrolltop { margin-left: auto; }
+  img { width: 19px; height: 19px; }
+  i { font-size: 18px; color: var(--side-muted) !important; }
 }

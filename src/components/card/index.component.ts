@@ -6,14 +6,14 @@ import { Component, Input, ViewChild, ElementRef } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { CommonModule } from '@angular/common'
 import { isLogin, getPermissions } from 'src/utils/user'
-import { copyText, getTextContent, randomColor, randomInt } from 'src/utils'
+import { copyText, randomColor, randomInt } from 'src/utils'
 import { parseHtmlWithContent, parseLoadingWithContent } from 'src/utils/utils'
-import { setNavs } from 'src/utils/web'
+import { updateByWeb } from 'src/utils/web'
 import type { IWebProps, ICardType } from 'src/types'
 import { ActionType } from 'src/types'
 import { SearchType } from 'src/components/search/types'
 import { $t, isZhCN } from 'src/locale'
-import { settings, navs } from 'src/store'
+import { settings } from 'src/store'
 import { JumpService } from 'src/services/jump'
 import { NzRateModule } from 'ng-zorro-antd/rate'
 import { LogoComponent } from 'src/components/logo/logo.component'
@@ -50,7 +50,7 @@ import event from 'src/utils/mitt'
     '[class.with-quick-edit]': 'showEdit && (isLogin || permissions.edit)',
   },
   templateUrl: './index.component.html',
-  styleUrls: ['./index.component.scss'],
+  styleUrls: ['./index.component.scss', './side-card.scss'],
 })
 export class CardComponent {
   @Input() dataSource!: IWebProps
@@ -76,7 +76,7 @@ export class CardComponent {
     private message: NzMessageService,
   ) {}
 
-  ngOnInit() {
+  ngOnChanges() {
     this.isCode = this.dataSource.desc?.[0] === CODE_SYMBOL
     this.description = parseLoadingWithContent(this.dataSource.desc)
     if (this.cardStyle === 'poster') {
@@ -123,13 +123,20 @@ export class CardComponent {
 
   openEditWebMoal(): void {
     event.emit('CREATE_WEB', {
-      detail: this.dataSource,
+      detail: this.original,
     })
+  }
+
+  private get original() {
+    const { __name__, __desc__, ...web } = this.dataSource
+    web.name = __name__ ?? web.name
+    web.desc = __desc__ ?? web.desc
+    return web
   }
 
   onRateChange(rate: number): void {
     this.dataSource.rate = rate
-    setNavs(navs())
+    updateByWeb(this.dataSource.id, { rate })
   }
 
   editFromCard(event: Event): void {
@@ -151,11 +158,7 @@ export class CardComponent {
   }
 
   async confirmDel(): Promise<void> {
-    const params: IWebProps = {
-      ...(this.dataSource as IWebProps),
-      name: getTextContent(this.dataSource.name),
-      desc: getTextContent(this.dataSource.desc),
-    }
+    const params = this.original
     if (isLogin) {
       event.emit('DELETE_MODAL', {
         ids: [params.id],
@@ -186,7 +189,7 @@ export class CardComponent {
 
   openMoveWebModal(): void {
     event.emit('MOVE_WEB', {
-      data: [this.dataSource],
+      data: [this.original],
     })
   }
 

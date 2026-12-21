@@ -1,58 +1,39 @@
-<i
-  *ngIf="fontClass; else imageOrText"
-  [class]="'font-icon common-icon ' + fontClass"
-  [style.font-size.px]="size || null"
-  [style.width.px]="size || null"
-  [style.height.px]="size || null"
-  aria-hidden="true"
-></i>
-<ng-template #imageOrText>
-  <div
-    *ngIf="!src; else img"
-    class="circle common-icon"
-    [ngStyle]="{
-      width: size === 0 ? '' : size + 'px',
-      height: size === 0 ? '' : size + 'px',
-      minWidth: size + 'px',
-      minHeight: size + 'px',
-      borderRadius: radius + 'px',
-      background: backgroundColor,
-    }"
+@if (fontClass) {
+  <i
+    [class]="'font-icon common-icon ' + fontClass"
+    [style.font-size.px]="size || null"
+    [style.width.px]="size || null"
+    [style.height.px]="size || null"
+    aria-hidden="true"
+  ></i>
+} @else {
+  <span
+    class="logo-frame common-icon"
+    [style.width.px]="size || null"
+    [style.height.px]="size || null"
+    [style.border-radius.px]="radius"
+    [style.font-size.px]="size ? size * 0.49 : null"
   >
-    {{ firstLetter }}
-  </div>
-
-  <ng-template #img>
-    <img
-      *ngIf="!isError"
-      [src]="src"
-      class="icon common-icon"
-      [ngStyle]="{
-        width: size === 0 ? '' : size + 'px',
-        height: size === 0 ? '' : size + 'px',
-        minWidth: size + 'px',
-        minHeight: size + 'px',
-        borderRadius: radius + 'px',
-      }"
-      draggable="false"
-      loading="lazy"
-      [alt]="firstLetter"
-      (error)="onError()"
-    />
-
-    <div
-      *ngIf="isError"
-      class="circle common-icon"
-      [ngStyle]="{
-        width: size === 0 ? '' : size + 'px',
-        height: size === 0 ? '' : size + 'px',
-        minWidth: size + 'px',
-        minHeight: size + 'px',
-        borderRadius: radius + 'px',
-        background: backgroundColor,
-      }"
-    >
-      {{ firstLetter }}
-    </div>
-  </ng-template>
-</ng-template>
+    @if (!src || !loaded || isError) {
+      <span
+        class="circle"
+        aria-hidden="true"
+        [style.background]="backgroundColor"
+        >{{ firstLetter }}</span
+      >
+    }
+    @if (src && !isError) {
+      <img
+        [src]="src"
+        class="icon"
+        [style.opacity]="loaded ? 1 : 0"
+        draggable="false"
+        loading="lazy"
+        decoding="async"
+        alt=""
+        (load)="loaded = true"
+        (error)="isError = true"
+      />
+    }
+  </span>
+}

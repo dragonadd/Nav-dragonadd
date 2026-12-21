@@ -3,6 +3,7 @@
 // See https://github.com/xjh22222228/nav
 
 import fs from 'fs'
+import { writeCatalog } from './catalog'
 import { prepareAuth } from './prepare-auth'
 import { migrateSideSettings } from '../src/utils/side-settings'
 import { initializeDailyTextSettings } from '../src/utils/daily-text'
@@ -23,7 +24,7 @@ import {
   setWebs,
   PATHS,
   getConfig,
-  fileWriteStream,
+  generatedData,
 } from './utils'
 import { replaceJsdelivrCDN } from '../src/utils/pureUtils'
 import type {
@@ -62,6 +63,7 @@ const getNavs = (): INavProps[] => {
 }
 
 const main = async () => {
+  fs.mkdirSync(generatedData.root, { recursive: true })
   const configJson = getConfig()
   fs.writeFileSync(PATHS.configJson, JSON.stringify(configJson))
 
@@ -119,7 +121,7 @@ const main = async () => {
       item.icon = replaceJsdelivrCDN(item.icon, settings)
       return item
     })
-    fs.writeFileSync(PATHS.search, JSON.stringify(search), {
+    fs.writeFileSync(generatedData.search, JSON.stringify(search), {
       encoding: 'utf-8',
     })
   }
@@ -315,7 +317,7 @@ const main = async () => {
     } else {
       component.components.push(carousel)
     }
-    fs.writeFileSync(PATHS.component, JSON.stringify(component))
+    fs.writeFileSync(generatedData.component, JSON.stringify(component))
   }
 
   {
@@ -355,7 +357,7 @@ const main = async () => {
       })
     }
     tags = tags.filter((item) => item.name && item.id)
-    fs.writeFileSync(PATHS.tag, JSON.stringify(tags), {
+    fs.writeFileSync(generatedData.tag, JSON.stringify(tags), {
       encoding: 'utf-8',
     })
   }
@@ -517,7 +519,7 @@ const main = async () => {
       item.src = replaceJsdelivrCDN(item.src, settings)
       return item
     })
-    fs.writeFileSync(PATHS.settings, JSON.stringify(settings), {
+    fs.writeFileSync(generatedData.settings, JSON.stringify(settings), {
       encoding: 'utf-8',
     })
   }
@@ -526,13 +528,14 @@ const main = async () => {
   internal.userViewCount = userViewCount < 0 ? loginViewCount : userViewCount
   internal.loginViewCount = loginViewCount
 
-  fs.writeFileSync(PATHS.internal, JSON.stringify(internal))
+  fs.writeFileSync(generatedData.internal, JSON.stringify(internal))
 
   const webs = setWebs(db, settings, tags)
-  await fileWriteStream(PATHS.db, webs)
   if (configJson.address) {
-    await fileWriteStream(PATHS.serverdb, webs)
+    // The optional API server still uses its existing, ignored server-side cache.
+    fs.writeFileSync(PATHS.serverdb, JSON.stringify(webs))
   }
+  await writeCatalog(configJson.address ? [] : webs)
 }
 
 main().catch((error) => {

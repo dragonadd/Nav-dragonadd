@@ -1,5 +1,5 @@
 <div class="admin web-manager mt-2.5">
-  <div class="page-actions">
+  <div class="page-actions" [class.backups-open]="backupsOpen">
     <button
       *ngIf="!isSelfDevelop"
       nz-button
@@ -9,14 +9,33 @@
     >
       {{ $t('_save') }}
     </button>
-    <button *ngIf="!isSelfDevelop" nz-button (click)="handleRestoreData()">
+    <button
+      type="button"
+      nz-button
+      class="mobile-backups"
+      [attr.aria-expanded]="backupsOpen"
+      (click)="backupsOpen = !backupsOpen"
+    >
+      {{ $t('_adminBackupTools') }} {{ backupsOpen ? '−' : '+' }}
+    </button>
+    <button
+      class="extra-action"
+      *ngIf="!isSelfDevelop"
+      nz-button
+      (click)="handleRestoreData()"
+    >
       {{ $t('_resetInitData') }}
     </button>
-    <button nz-button (click)="handleDownloadBackup()">
+    <button
+      class="extra-action web-download-backup"
+      nz-button
+      (click)="handleDownloadBackup()"
+    >
       {{ $t('_backup') }}
     </button>
 
     <button
+      class="extra-action"
       nz-button
       nz-tooltip
       nzTooltipPlacement="bottom"
@@ -44,7 +63,11 @@
     [nzSelectedIndex]="tabActive"
     (nzSelectedIndexChange)="onTabChange($event)"
   >
-    <nz-tab [nzTitle]="$t('_mgr1')">
+    <ng-template #level1
+      ><span class="desktop-label">{{ $t('_mgr1') }}</span
+      ><span class="short-label">{{ $t('_shortLevel1') }}</span></ng-template
+    >
+    <nz-tab [nzTitle]="level1">
       <button nz-button nzType="primary" (click)="openCreateClass()">
         {{ $t('_addTag') }}
       </button>
@@ -126,9 +149,13 @@
       </nz-table>
     </nz-tab>
 
-    <nz-tab [nzTitle]="$t('_mgr2')">
+    <ng-template #level2
+      ><span class="desktop-label">{{ $t('_mgr2') }}</span
+      ><span class="short-label">{{ $t('_shortLevel2') }}</span></ng-template
+    >
+    <nz-tab [nzTitle]="level2">
       <nz-select
-        [ngModel]="oneSelect"
+        [ngModel]="oneSelect()"
         nzShowSearch
         [nzPlaceHolder]="$t('_sel1')"
         (ngModelChange)="hanldeOneSelect($event)"
@@ -219,9 +246,13 @@
       </nz-table>
     </nz-tab>
 
-    <nz-tab [nzTitle]="$t('_mgr3')">
+    <ng-template #level3
+      ><span class="desktop-label">{{ $t('_mgr3') }}</span
+      ><span class="short-label">{{ $t('_shortLevel3') }}</span></ng-template
+    >
+    <nz-tab [nzTitle]="level3">
       <nz-select
-        [ngModel]="oneSelect"
+        [ngModel]="oneSelect()"
         nzShowSearch
         [nzPlaceHolder]="$t('_sel1')"
         (ngModelChange)="hanldeOneSelect($event)"
@@ -236,7 +267,7 @@
       </nz-select>
 
       <nz-select
-        [ngModel]="twoSelect"
+        [ngModel]="twoSelect()"
         nzShowSearch
         [nzPlaceHolder]="$t('_sel2')"
         (ngModelChange)="hanldeTwoSelect($event)"
@@ -327,24 +358,39 @@
       </nz-table>
     </nz-tab>
 
-    <nz-tab [nzTitle]="$t('_mgrWeb') + ' (' + websiteTableData.length + ')'">
-      <div class="web-filters">
+    <ng-template #sites
+      ><span class="desktop-label"
+        >{{ $t('_mgrWeb') }} ({{ websiteTableData().length }})</span
+      ><span class="short-label">{{ $t('_shortWeb') }}</span></ng-template
+    >
+    <nz-tab [nzTitle]="sites">
+      <div class="web-filters" [class.filters-open]="filtersOpen">
         <label class="web-search" for="nav-web-search">
           <span>{{ $t('_adminWebSearch') }}</span>
           <input
             id="nav-web-search"
             nz-input
             type="search"
-            [ngModel]="websiteKeyword"
-            (ngModelChange)="websiteKeyword = $event; onTabChange()"
+            [ngModel]="websiteKeyword()"
+            (ngModelChange)="websiteKeyword.set($event); onTabChange()"
             [placeholder]="$t('_adminWebSearch')"
           />
         </label>
+        <button
+          type="button"
+          class="mobile-filters"
+          nz-button
+          [nzType]="oneSelect() !== -1 ? 'primary' : 'default'"
+          [attr.aria-expanded]="filtersOpen"
+          (click)="filtersOpen = !filtersOpen"
+        >
+          {{ $t('_adminFilters') }} {{ filtersOpen ? '−' : '+' }}
+        </button>
         <label>
           <span>{{ $t('_adminFirstCategory') }}</span>
           <nz-select
             id="nav-web-first"
-            [ngModel]="oneSelect"
+            [ngModel]="oneSelect()"
             nzShowSearch
             (ngModelChange)="hanldeOneSelect($event)"
           >
@@ -360,7 +406,7 @@
           <span>{{ $t('_adminSecondCategory') }}</span>
           <nz-select
             id="nav-web-second"
-            [ngModel]="twoSelect"
+            [ngModel]="twoSelect()"
             nzShowSearch
             [nzDisabled]="oneIndex < 0"
             (ngModelChange)="hanldeTwoSelect($event)"
@@ -377,7 +423,7 @@
           <span>{{ $t('_adminThirdCategory') }}</span>
           <nz-select
             id="nav-web-third"
-            [ngModel]="threeSelect"
+            [ngModel]="threeSelect()"
             nzShowSearch
             [nzDisabled]="twoIndex < 0"
             (ngModelChange)="hanldeThreeSelect($event)"
@@ -391,6 +437,23 @@
           </nz-select>
         </label>
       </div>
+      @if (!filtersOpen && oneSelect() !== -1) {
+        <button
+          type="button"
+          class="mobile-summary"
+          (click)="filtersOpen = true"
+        >
+          {{
+            threeIndex >= 0
+              ? threeTableData[threeIndex].title
+              : twoIndex >= 0
+                ? twoTableData[twoIndex].title
+                : oneIndex >= 0
+                  ? navs()[oneIndex].title
+                  : ''
+          }}
+        </button>
+      }
       <div class="web-list-actions">
         <button
           nz-button
@@ -403,8 +466,8 @@
         <button
           class="web-errors-toggle"
           nz-button
-          [nzType]="errorOnly ? 'primary' : 'default'"
-          [attr.aria-pressed]="errorOnly"
+          [nzType]="errorOnly() ? 'primary' : 'default'"
+          [attr.aria-pressed]="errorOnly()"
           (click)="toggleErrorFilter()"
         >
           {{ $t('_adminOnlyErrors') }}
@@ -421,18 +484,22 @@
         <p class="web-result-count" aria-live="polite">
           {{
             $t('_adminWebResults', {
-              count: websiteTableData.length,
+              count: websiteTableData().length,
               selected: checkedIds.length,
             })
           }}
         </p>
       </div>
-      <p class="web-category-tip" *ngIf="threeIndex < 0">
+      <p
+        class="web-category-tip"
+        [class.is-open]="filtersOpen"
+        *ngIf="threeIndex < 0"
+      >
         {{ $t('_adminChooseCategory') }}
       </p>
       <nz-table
         class="web-table"
-        [nzData]="websiteTableData"
+        [nzData]="websiteTableData()"
         [nzShowPagination]="false"
         [nzScroll]="{ x: '960px' }"
         nzSize="small"
@@ -445,7 +512,10 @@
               [nzIndeterminate]="checkedIds.length > 0 && !checkedAll"
               (nzCheckedChange)="onCheckAll($event)"
             ></th>
-            <th nzWidth="280px">{{ $t('_webName') }}</th>
+            <th nzWidth="280px">
+              <span class="select-label">{{ $t('_adminSelectAll') }}</span
+              ><span class="desktop-label">{{ $t('_webName') }}</span>
+            </th>
             <th nzWidth="250px">{{ $t('_webDesc') }}</th>
             <th nzWidth="200px">
               {{ $t('_webTag') }} / {{ $t('_associatedLabels') }}
@@ -456,7 +526,7 @@
         <tbody>
           <tr
             *ngFor="
-              let data of websiteTableData;
+              let data of websiteTableData();
               let idx = index;
               trackBy: commonService.trackByItemWeb
             "
@@ -533,7 +603,7 @@
                   nz-button
                   nzType="link"
                   nzSize="small"
-                  [disabled]="idx === websiteTableData.length - 1"
+                  [disabled]="idx === websiteTableData().length - 1"
                   (click)="moveWebDown(idx)"
                 >
                   {{ $t('_moveDown') }}

@@ -1,6 +1,9 @@
 <div class="no-result dark-text">
-  <nz-empty [nzNotFoundContent]="$t('_empty')"></nz-empty>
+  <nz-empty [nzNotFoundContent]="searching ? $t('_sideNoMatches') : $t('_empty')" />
+  @if (searching) { <p>{{ $t('_sideSearchHint') }}</p> }
   <div class="back">
-    <button nz-button nzType="primary" (click)="goBack()">{{ $t('_goBack') }}</button>
+    <button nz-button nzType="primary" (click)="searching ? clearSearch.emit() : goBack()">
+      {{ searching ? $t('_clearQuery') : $t('_goBack') }}
+    </button>
   </div>
 </div>
