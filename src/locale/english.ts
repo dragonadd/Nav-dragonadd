@@ -7,8 +7,13 @@ const english: Record<string, any> = {
   _settingsDaily: 'Daily text',
   _dailyTitle: 'Daily quote',
   _dailySettingsDescription:
-    'Show daily text in every theme. Sources are cached by day; custom text also works on its own.',
+    'All themes share these settings. You can also show custom text on its own.',
   _dailyEnable: 'Enable daily text',
+  _dailyRefreshMode: 'Update frequency',
+  _dailyRefreshDaily: 'Once a day',
+  _dailyRefreshReload: 'On every page load',
+  _dailyRefreshHelp:
+    'Daily updates follow the visitor’s local date. Custom text is unaffected.',
   _dailyShowTitle: 'Show card title',
   _dailyCardTitle: 'Card title',
   _dailyShowFrom: 'Show author and attribution',

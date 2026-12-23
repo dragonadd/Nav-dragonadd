@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core'
-import type { DailyTextSettings } from '../utils/daily-text'
 import {
   extractDailyQuote,
   normalizeHitokotoApi,
@@ -9,8 +8,11 @@ import {
   renderDailyTemplate,
   limitDailyText,
   dailyTextLimit,
+  dailyTextRefreshMode,
   type DailyQuote,
   type DailySource,
+  type DailyTextRefreshMode,
+  type DailyTextSettings,
 } from '../utils/daily-text'
 
 export { normalizeHitokotoApi } from '../utils/daily-text'
@@ -39,7 +41,7 @@ function validQuote(value: unknown): value is DailyQuote {
   )
 }
 
-/** 每个文字来源独立按天缓存，某个接口失败不影响其他内容。 */
+/** 每个来源在当前页面内复用成功结果，只有「今日不变」会跨页面缓存。 */
 @Injectable({ providedIn: 'root' })
 export class DailyTextService {
   private memory = new Map<string, DailyCache>()
@@ -58,10 +60,11 @@ export class DailyTextService {
   async getDaily(settings: DailyTextSettings): Promise<DailyContent> {
     if (settings.hitokotoEnable === false) return { parts: [], failures: [] }
     const sources = parseDailySources(sourceText(settings))
+    const mode = dailyTextRefreshMode(settings.hitokotoRefreshMode)
     const results = await Promise.all(
       sources.map(async (source) => {
         try {
-          const quote = await this.getSource(source)
+          const quote = await this.getSource(source, mode)
           return {
             part: {
               ...quote,
@@ -104,40 +107,38 @@ export class DailyTextService {
     }
   }
 
-  private getSource(source: DailySource): Promise<DailyQuote> {
-    return this.cached(
-      JSON.stringify([source.url, source.kind, source.path]),
-      () => this.fetchQuote(source),
-    )
-  }
-
-  private async cached(
-    identity: string,
-    load: () => Promise<DailyQuote>,
+  private async getSource(
+    source: DailySource,
+    mode: DailyTextRefreshMode = 'daily',
   ): Promise<DailyQuote> {
     const date = localDate()
-    const key = `nav:daily-text:v1:${identity}`
+    const identity = JSON.stringify([source.url, source.kind, source.path])
+    const persist = mode === 'daily'
+    const key = persist ? `nav:daily-text:v1:${identity}` : `reload:${identity}`
     const memory = this.memory.get(key)
     if (memory?.date === date) return memory.quote
-    try {
-      const cached: unknown = JSON.parse(localStorage.getItem(key) || 'null')
-      if (cached && typeof cached === 'object') {
-        const entry = cached as DailyCache
-        if (entry.date === date && validQuote(entry.quote)) {
+    if (persist) {
+      try {
+        const entry: DailyCache | null = JSON.parse(
+          localStorage.getItem(key) || 'null',
+        )
+        if (entry?.date === date && validQuote(entry.quote)) {
           this.memory.set(key, entry)
           return entry.quote
         }
-      }
-    } catch {}
+      } catch {}
+    }
     const requestKey = `${key}:${date}`
     const pending = this.pending.get(requestKey)
     if (pending) return pending
-    const request = load().then((quote) => {
+    const request = this.fetchQuote(source).then((quote) => {
       const entry = { date, quote }
       this.memory.set(key, entry)
-      try {
-        localStorage.setItem(key, JSON.stringify(entry))
-      } catch {}
+      if (persist) {
+        try {
+          localStorage.setItem(key, JSON.stringify(entry))
+        } catch {}
+      }
       return quote
     })
     this.pending.set(requestKey, request)

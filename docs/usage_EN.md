@@ -67,7 +67,7 @@ System settings has five tabs:
 | Site information        | Logo, title, description, keywords, language, email and image CDN        |
 | Display and interaction | Search, shortcuts, loading content, widgets and mobile PWA               |
 | Theme settings          | Default and mobile themes, banners, cards and footers                    |
-| Daily text              | Sources, custom text, title, attribution, alignment and character limit  |
+| Daily text              | Sources, update frequency, custom text, title, attribution and layout   |
 | Advanced settings       | Visitor permissions, shortcuts, save requests, HTML and crawler settings |
 
 **Save** submits changes from every tab. The site description is used for SEO; an empty theme page title uses the global title. Use trusted content for custom HTML.
@@ -96,6 +96,11 @@ The scale slider adjusts all widgets. Light, Super, Sim and Side show this widge
 
 Configure daily text under **System settings → Daily text**. All six themes share these settings and display text over a transparent background. Light, Super, Sim and App place it below the website content and above the footer. Side displays it inside the banner; Shortcut places it in the scrollable content area.
 
+**Update frequency** applies to all API sources. Date and time variables in custom text continue to update in both modes.
+
+- **Once a day** (default) keeps the same text in the browser until the visitor’s local date changes.
+- **On every page load** requests fresh text when the visitor opens or reloads the page. Returning to an open tab keeps the current text. A source may return the same quote again.
+
 Choose Left, Center, Right or Justify for text alignment. Center is the default. Only the text alignment changes; the daily text area stays in the same position in each theme.
 
 | Source       | Content          |
@@ -122,7 +127,7 @@ Today is {date}.
 Make time to explore something new.
 ```
 
-Dates and times use the visitor's local clock. Hiding the title keeps the text; disabling the card stops requests. Sources are cached separately by day. One failed source does not block the others, and Retry requests failed sources again.
+Dates and times use the visitor's local clock. Hiding the title keeps the text. Disabling the card stops requests. One failed source does not block the others. Retry requests only the failed sources.
 
 ## Backups and imports
 

@@ -58,6 +58,7 @@ import {
   sourceText,
   dailyTextLimit,
   dailyTextAlign,
+  dailyTextRefreshMode,
 } from 'src/utils/daily-text'
 
 // 额外添加的字段，但不添加到配置中
@@ -333,6 +334,9 @@ export default class SystemSettingComponent {
         (daily.hitokotoTitle || '').trim() || $t('_dailyTitle')
       daily.hitokotoMaxLength = dailyTextLimit(daily.hitokotoMaxLength)
       daily.hitokotoAlign = dailyTextAlign(daily.hitokotoAlign)
+      daily.hitokotoRefreshMode = dailyTextRefreshMode(
+        daily.hitokotoRefreshMode,
+      )
       daily.runtime = new Date(daily.runtime).getTime()
       if (!Number.isFinite(daily.runtime))
         throw new Error($t('_widgetInvalidStart'))

@@ -6,9 +6,12 @@ import { isSelfDevelop } from 'src/utils/utils'
 const zhCN: Record<string, any> = {
   _settingsDaily: '每日文字',
   _dailyTitle: '每日一言',
-  _dailySettingsDescription:
-    '在所有主题中显示每日文字；接口按天缓存，自定义文字可单独使用。',
+  _dailySettingsDescription: '所有主题共用以下设置，也可以只显示自定义文字。',
   _dailyEnable: '启用每日文字',
+  _dailyRefreshMode: '更新方式',
+  _dailyRefreshDaily: '今日不变',
+  _dailyRefreshReload: '刷新网页即更新',
+  _dailyRefreshHelp: '「今日不变」按访客当地日期更新。自定义文字不受影响。',
   _dailyShowTitle: '显示卡片标题',
   _dailyCardTitle: '卡片标题',
   _dailyShowFrom: '显示作者与出处',

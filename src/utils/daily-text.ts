@@ -1,9 +1,11 @@
 // 每日文字配置与来源解析，供浏览器、后台和构建脚本共用。
 export type DailyTextAlignment = 'left' | 'center' | 'right' | 'justify'
+export type DailyTextRefreshMode = 'daily' | 'reload'
 
 export interface DailyTextSettings {
   hitokotoApi?: string
   hitokotoEnable?: boolean
+  hitokotoRefreshMode?: DailyTextRefreshMode
   hitokotoShowTitle?: boolean
   hitokotoTitle?: string
   hitokotoSources?: string
@@ -273,6 +275,10 @@ export function dailyTextAlign(value: unknown): DailyTextAlignment {
     : 'center'
 }
 
+export function dailyTextRefreshMode(value: unknown): DailyTextRefreshMode {
+  return value === 'reload' ? 'reload' : 'daily'
+}
+
 export function limitDailyText(text: string, limit: number): string {
   const characters = Array.from(text)
   return characters.length > limit
@@ -282,6 +288,9 @@ export function limitDailyText(text: string, limit: number): string {
 
 export function initializeDailyTextSettings(settings: DailyTextSettings): void {
   settings.hitokotoEnable ??= true
+  settings.hitokotoRefreshMode = dailyTextRefreshMode(
+    settings.hitokotoRefreshMode,
+  )
   settings.hitokotoShowTitle ??= true
   settings.hitokotoTitle ||= '每日一言'
   settings.hitokotoShowFrom ??= true

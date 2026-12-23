@@ -342,6 +342,34 @@ test('同日并发和刷新复用缓存，跨访客本地日期重新获取', as
   assert.equal(calls, 2)
 })
 
+test('刷新网页即更新只在当前页面复用，不读取或覆盖今日不变的句子', async (t) => {
+  const now = new Date(2026, 10, 13, 23, 59, 59).getTime()
+  t.mock.timers.enable({ apis: ['Date'], now })
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async () =>
+    jsonResponse({ hitokoto: '句子 ' + ++calls }),
+  )
+  const daily = settings({ hitokotoRefreshMode: 'daily' })
+  const reload = settings({ hitokotoRefreshMode: 'reload' })
+  const page = new DailyTextService()
+  const original = await page.getDaily(daily)
+  assert.equal(original.parts[0].text, '句子 1')
+  const [first, concurrent] = await Promise.all([
+    page.getDaily(reload),
+    page.getDaily(reload),
+  ])
+  assert.equal(first.parts[0].text, '句子 2')
+  assert.deepEqual(concurrent, first)
+  assert.deepEqual(await page.getDaily(reload), first)
+
+  const refreshed = new DailyTextService()
+  assert.equal((await refreshed.getDaily(reload)).parts[0].text, '句子 3')
+  assert.deepEqual(await refreshed.getDaily(daily), original)
+  assert.equal(calls, 3)
+  t.mock.timers.setTime(now + 2000)
+  assert.equal((await refreshed.getDaily(reload)).parts[0].text, '句子 4')
+})
+
 test('接口八秒超时会中止，失败后可以重试', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   t.mock.method(
@@ -380,6 +408,7 @@ test('禁用存储仍可使用当天的内存缓存', async (t) => {
 test('初始化保留关闭开关及明确留空的接口，重复初始化不改变值', () => {
   const value = settings({
     hitokotoEnable: false,
+    hitokotoRefreshMode: 'reload',
     hitokotoShowTitle: false,
     hitokotoShowFrom: false,
     hitokotoSources: '',
@@ -387,6 +416,7 @@ test('初始化保留关闭开关及明确留空的接口，重复初始化不�
   })
   initializeDailyTextSettings(value)
   assert.equal(value.hitokotoEnable, false)
+  assert.equal(value.hitokotoRefreshMode, 'reload')
   assert.equal(value.hitokotoShowTitle, false)
   assert.equal(value.hitokotoShowFrom, false)
   assert.equal(value.hitokotoSources, '')
@@ -396,6 +426,10 @@ test('初始化保留关闭开关及明确留空的接口，重复初始化不�
   const defaults = settings()
   initializeDailyTextSettings(defaults)
   assert.equal(defaults.hitokotoEnable, true)
+  assert.equal(defaults.hitokotoRefreshMode, 'daily')
+  const invalid = { hitokotoRefreshMode: 'invalid' } as unknown as BlogSettings
+  initializeDailyTextSettings(invalid)
+  assert.equal(invalid.hitokotoRefreshMode, 'daily')
   assert.equal(defaults.hitokotoSources, 'hitokoto')
   assert.equal(defaults.hitokotoTitle, '每日一言')
 })

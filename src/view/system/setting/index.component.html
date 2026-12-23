@@ -1056,6 +1056,23 @@
                 formControlName="hitokotoMaxLength"
             /></nz-form-control>
           </nz-form-item>
+          <nz-form-item>
+            <nz-form-label>{{ $t('_dailyRefreshMode') }}</nz-form-label>
+            <nz-form-control [nzExtra]="$t('_dailyRefreshHelp')">
+              <nz-radio-group
+                formControlName="hitokotoRefreshMode"
+                role="radiogroup"
+                [attr.aria-label]="$t('_dailyRefreshMode')"
+              >
+                <label nz-radio nzValue="daily">{{
+                  $t('_dailyRefreshDaily')
+                }}</label>
+                <label nz-radio nzValue="reload">{{
+                  $t('_dailyRefreshReload')
+                }}</label>
+              </nz-radio-group>
+            </nz-form-control>
+          </nz-form-item>
           <nz-form-item class="settings-wide">
             <nz-form-label>{{ $t('_dailySources') }}</nz-form-label>
             <nz-form-control [nzExtra]="$t('_dailySourcesHelp')">

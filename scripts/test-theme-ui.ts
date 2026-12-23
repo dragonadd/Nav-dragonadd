@@ -234,6 +234,7 @@ try {
   await page.setUserAgent(await browser.userAgent())
   for (const theme of ['light', 'super', 'sim', 'side', 'shortcut', 'app']) {
     await page.setViewport({ width: 1440, height: 960 })
+    const previousRequests = dailyRequests
     await page.goto(base + theme, { waitUntil: 'networkidle0' })
     assert.equal(
       await page.$$eval(
@@ -271,13 +272,19 @@ try {
       `${theme} 应显示一张每日文字卡片`,
     )
     await page.waitForSelector(daily + '[aria-busy="false"]')
-    if (settings.hitokotoSources === 'hitokoto')
+    if (settings.hitokotoSources === 'hitokoto') {
+      assert.equal(
+        dailyRequests,
+        settings.hitokotoRefreshMode === 'reload' ? previousRequests + 1 : 1,
+        theme + ' 加载页面时应遵循每日文字更新方式',
+      )
       assert.ok(
         await page.$eval(daily, (element) =>
           element.textContent?.includes('保持好奇，认真生活。'),
         ),
         `${theme} 应显示每日文字的正文`,
       )
+    }
     assert.equal(
       Boolean(await page.$(daily + ' h2')),
       settings.hitokotoShowTitle !== false,
@@ -390,8 +397,6 @@ try {
   }
   if (settings.hitokotoEnable === false)
     assert.equal(dailyRequests, 0, '关闭每日文字后所有主题均不能请求接口')
-  else if (settings.hitokotoSources === 'hitokoto')
-    assert.equal(dailyRequests, 1, '切换主题应复用同一天的每日文字缓存')
   assert.deepEqual(errors, [], '各主题的每日文字不能出现运行错误')
   console.log('PASS: 六种主题的每日文字、标题开关、暗色模式和手机布局')
   await page.setViewport({ width: 1440, height: 960 })
@@ -408,7 +413,17 @@ try {
   console.log('PASS: Shortcut 页面使用指定背景图')
   if (settings.showThemeToggle) {
     await page.evaluate(() => localStorage.setItem('FIXBAR_OPEN', 'true'))
+    const beforeReload = dailyRequests
     await page.reload({ waitUntil: 'networkidle0' })
+    if (
+      settings.hitokotoEnable !== false &&
+      settings.hitokotoSources === 'hitokoto'
+    )
+      assert.equal(
+        dailyRequests - beforeReload,
+        settings.hitokotoRefreshMode === 'reload' ? 1 : 0,
+        '刷新网页时应按选定的更新方式请求一言',
+      )
     await page.hover('app-fixbar img[src="assets/img/theme.svg"]')
     const menu =
       '.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item'
@@ -1104,7 +1119,13 @@ try {
       'Super 分类栏滚到列表底部仍应停在页头下方',
     )
     let position: { x: number; y: number; width: number } | undefined
-    for (const alignment of ['left', 'center', 'right', 'justify']) {
+    const refreshGroup = '[formcontrolname="hitokotoRefreshMode"]'
+    for (const [alignment, refreshMode] of [
+      ['left', 'daily'],
+      ['center', 'reload'],
+      ['right', 'daily'],
+      ['justify', 'reload'],
+    ]) {
       await page.goto(base + 'system/setting', { waitUntil: 'networkidle0' })
       await page.$$eval(
         'system-setting .settings-sections > nz-tabs-nav .ant-tabs-tab-btn',
@@ -1119,6 +1140,14 @@ try {
       await page.click(
         '[formcontrolname="hitokotoAlign"] [nzvalue="' + alignment + '"]',
       )
+      assert.equal(
+        await page.$eval(refreshGroup + ' input:checked', (radio) =>
+          radio.closest('label')?.getAttribute('nzvalue'),
+        ),
+        settings.hitokotoRefreshMode ?? 'daily',
+        '每日文字设置应选中当前更新方式',
+      )
+      await page.click(refreshGroup + ' [nzvalue="' + refreshMode + '"]')
       const saved = page.waitForResponse(
         (response) =>
           response.url().includes('/contents/data/settings.json') &&
@@ -1137,6 +1166,7 @@ try {
         alignment,
         '保存应提交选中的文字对齐方式',
       )
+      assert.equal(savedSettings.hitokotoRefreshMode, refreshMode)
       assert.equal(savedSettings.hitokotoSources, settings.hitokotoSources)
       assert.equal(
         savedSettings.hitokotoCustomText,
@@ -1163,8 +1193,8 @@ try {
         )
       else position = bounds
     }
-    assert.deepEqual(errors, [], '每日文字对齐设置不能出现运行错误')
-    console.log('PASS: 四种对齐设置保存、文字显示和区域位置保持一致')
+    assert.deepEqual(errors, [], '每日文字设置不能出现运行错误')
+    console.log('PASS: 每日文字更新方式、对齐设置和区域位置')
     await page.goto(base + 'system/setting', { waitUntil: 'networkidle0' })
     await page.$$eval(
       'system-setting .settings-sections > nz-tabs-nav .ant-tabs-tab-btn',
